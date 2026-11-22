@@ -228,6 +228,24 @@ test("a wrong password passes the backend's 403 through and keeps the session", 
   expect(response.headers.getSetCookie()).toEqual([]);
 });
 
+test("a wrong password after a renewal keeps the session with the renewed tokens", async () => {
+  backend((call) =>
+    call.url.endsWith("/auth/refresh")
+      ? Response.json(tokens(2))
+      : Response.json({ code: "WRONG_PASSWORD", detail: "That password is wrong.", status: 403 }, { status: 403 }),
+  );
+
+  // The access cookie ran out while the visitor was on the page.
+  const response = await deleteAccount(
+    request("/api/auth/delete-account", { method: "POST", body: '{"password":"x"}', cookies: { ql_refresh: "refresh-1" } }),
+  );
+
+  expect(response.status).toBe(403);
+  // refresh-1 is used up; without refresh-2 in the cookie the visitor would be signed out.
+  expect(setCookies(response).ql_refresh).toMatch(/^ql_refresh=refresh-2;/);
+  expect(setCookies(response).ql_access).toMatch(/^ql_access=access-2;/);
+});
+
 test("a token that ran out is renewed before the account is deleted", async () => {
   const calls = backend((call) => {
     if (call.url.endsWith("/auth/refresh")) return Response.json(tokens(2));
