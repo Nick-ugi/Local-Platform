@@ -18,8 +18,11 @@ public final class AuthRequests {
 			@NotBlank @Size(min = 8, max = 72) String password) {
 	}
 
-	/** POST /auth/login. */
-	public record Login(@NotBlank String email, @NotBlank String password) {
+	/**
+	 * POST /auth/login. The email is bounded like sign up's: AuthRateLimiter keeps it in memory for
+	 * the length of its window, before the password is checked.
+	 */
+	public record Login(@NotBlank @Size(max = 255) String email, @NotBlank String password) {
 	}
 
 	/** DELETE /me: the password again, so a phone left signed in cannot delete the account. */
