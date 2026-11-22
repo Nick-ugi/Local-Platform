@@ -1,5 +1,6 @@
 # The web app as a container image. Build from the repository root, because the app uses the shared
-# workspace: docker build -f web/Dockerfile --build-arg NEXT_PUBLIC_MAPBOX_TOKEN=pk... -t queenstown-web .
+# workspace: docker build -f web/Dockerfile --build-arg NEXT_PUBLIC_MAPBOX_TOKEN=pk... \
+#   --build-arg SITE_URL=https://... -t queenstown-web .
 # Render (render.yaml) passes the service's environment variables as these build arguments.
 
 FROM node:24-slim AS build
@@ -11,6 +12,10 @@ RUN npm ci --workspace web --workspace shared --include-workspace-root
 # is restricted to the site's addresses in the Mapbox account.
 ARG NEXT_PUBLIC_MAPBOX_TOKEN=""
 ENV NEXT_PUBLIC_MAPBOX_TOKEN=$NEXT_PUBLIC_MAPBOX_TOKEN
+# The site's public address. Pages prerendered at build time (/, /about, ...) write it into their
+# canonical link and share picture, so it is needed here as well as when the server runs.
+ARG SITE_URL=""
+ENV SITE_URL=$SITE_URL
 RUN npm run build --workspace web
 
 FROM node:24-slim

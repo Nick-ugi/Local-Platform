@@ -40,6 +40,7 @@ services:
       dockerfile: web/Dockerfile
       args:
         NEXT_PUBLIC_MAPBOX_TOKEN: ${MAPBOX_TOKEN:-}
+        SITE_URL: https://${WEB_HOST:?Set WEB_HOST in deploy/.env}
     environment:
       API_BASE_URL: http://api:8080
       SITE_URL: https://${WEB_HOST:?Set WEB_HOST in deploy/.env}

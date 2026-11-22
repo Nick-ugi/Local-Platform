@@ -37,7 +37,8 @@ services:
       # https://queenstown-api.onrender.com, the API's address as Render shows it
       - key: API_BASE_URL
         sync: false
-      # https://queenstown-web.onrender.com, this service's own address
+      # https://queenstown-web.onrender.com, this service's own address. Render passes it to the Docker
+      # build too, for the pages prerendered there.
       - key: SITE_URL
         sync: false
       - key: CONTACT_EMAIL
