@@ -19,19 +19,20 @@ type Answer = { request: string; ok: boolean; markers: PlaceMarker[]; total: num
 
 /**
  * The places that match search words, for the map (SEARCH-03). A request for words no longer
- * wanted is cancelled, so its answer cannot land on newer ones. The web app's hook
+ * wanted is cancelled, so its answer cannot land on newer ones. A new `round` asks again for the
+ * same words, which fits the map to them again. The web app's hook
  * (web/src/lib/map/useSearchMarkers.ts).
  */
-export function useSearchMarkers(q: string | null): SearchMarkersState {
+export function useSearchMarkers(q: string | null, round: string | null = null): SearchMarkersState {
   const [answer, setAnswer] = useState<Answer | null>(null);
   const [attempt, setAttempt] = useState(0);
-  const request = q === null ? null : `${q}|${attempt}`;
+  const request = q === null ? null : `${q}|${round}|${attempt}`;
 
   useEffect(() => {
     if (q === null) {
       return;
     }
-    const thisRequest = `${q}|${attempt}`;
+    const thisRequest = `${q}|${round}|${attempt}`;
     const controller = new AbortController();
     getPlaces({ q, size: SEARCH_MARKERS }, { signal: controller.signal }).then(
       (page) => {
@@ -46,7 +47,7 @@ export function useSearchMarkers(q: string | null): SearchMarkersState {
       },
     );
     return () => controller.abort();
-  }, [q, attempt]);
+  }, [q, round, attempt]);
 
   const retry = useCallback(() => setAttempt((count) => count + 1), []);
 

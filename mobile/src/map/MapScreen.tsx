@@ -49,6 +49,11 @@ type Props = {
   onSearch: () => void;
   /** Search words whose results the map shows instead of its markers (SEARCH-03), or null. */
   search: string | null;
+  /**
+   * Changes each time Search sends its words here ("Show on map"), so the same words shown again
+   * are asked for and fitted again, after the visitor has moved the map away.
+   */
+  searchRound?: string | null;
   /** Leaves the search results for the whole map. */
   onSearchClear: () => void;
 };
@@ -63,7 +68,15 @@ type Props = {
  * The tab stays alive while detail screens open on top of it, so the filter, the selection and
  * the map's position are kept in the screen's state; the web app keeps them in its URL.
  */
-export function MapScreen({ target, onTargetDone, onOpenDetail, onSearch, search, onSearchClear }: Props) {
+export function MapScreen({
+  target,
+  onTargetDone,
+  onOpenDetail,
+  onSearch,
+  search,
+  searchRound = null,
+  onSearchClear,
+}: Props) {
   const t = useTranslations("Map");
   const tCategory = useTranslations("Category");
   const tPages = useTranslations("Pages");
@@ -76,7 +89,7 @@ export function MapScreen({ target, onTargetDone, onOpenDetail, onSearch, search
   const [filter, setFilter] = useState<FilterKey[]>([]);
   // Search words put the map in a mode of their own: only the places that match, fitted on the
   // map, no chips and no markers by area.
-  const results = useSearchMarkers(search);
+  const results = useSearchMarkers(search, searchRound);
   const area = useMarkers(search === null ? bounds : null, filter);
   const { status, markers, retry } = search === null ? area : results;
   const truncated = search === null ? area.truncated : results.total > SEARCH_MARKERS;

@@ -22,6 +22,10 @@ import { NoticeRow } from "./NoticeRow";
 
 type Section = "events" | "notices";
 
+
+const eventKey = (event: EventSummary) => event.slug;
+const noticeKey = (notice: NoticeSummary) => notice.slug;
+
 /**
  * The Local tab (APP-01, wireframes m-notices and m-events): Notices and Events, one at a time,
  * opening on Notices (docs/02-information-architecture.md, as the web's Local). Notices are the
@@ -56,7 +60,7 @@ function EventList({ onOpen }: { onOpen: (path: string) => void }) {
   const t = useTranslations("Local");
   const [when, setWhen] = useState<EventPeriod | null>(null);
   const load = useCallback((page: number, signal: AbortSignal) => getEvents({ when, page }, { signal }), [when]);
-  const list = usePagedList(`events|${when ?? "all"}`, load);
+  const list = usePagedList(`events|${when ?? "all"}`, load, eventKey);
 
   const chips = [
     { key: "all", label: t("all"), selected: when === null },
@@ -80,7 +84,7 @@ function EventList({ onOpen }: { onOpen: (path: string) => void }) {
           <StateMessage text={t("noEventsInPeriod")} actions={[{ label: t("showAllEvents"), onPress: () => setWhen(null) }]} />
         )
       }
-      keyOf={(event: EventSummary) => event.slug}
+      keyOf={eventKey}
       renderRow={(event: EventSummary) => (
         <EventRow event={event} onPress={() => onOpen(detailPath({ kind: "event", slug: event.slug }))} />
       )}
@@ -93,7 +97,7 @@ function NoticeList({ onOpen }: { onOpen: (path: string) => void }) {
   const tType = useTranslations("NoticeType");
   const [type, setType] = useState<NoticeType | null>(null);
   const load = useCallback((page: number, signal: AbortSignal) => getNotices({ type, page }, { signal }), [type]);
-  const list = usePagedList(`notices|${type ?? "all"}`, load);
+  const list = usePagedList(`notices|${type ?? "all"}`, load, noticeKey);
 
   const chips = [
     { key: "all", label: t("allTypes"), selected: type === null },
@@ -117,7 +121,7 @@ function NoticeList({ onOpen }: { onOpen: (path: string) => void }) {
           <StateMessage text={t("noNoticesOfType")} actions={[{ label: t("showAllTypes"), onPress: () => setType(null) }]} />
         )
       }
-      keyOf={(notice: NoticeSummary) => notice.slug}
+      keyOf={noticeKey}
       renderRow={(notice: NoticeSummary) => (
         <NoticeRow notice={notice} onPress={() => onOpen(detailPath({ kind: "notice", slug: notice.slug }))} />
       )}

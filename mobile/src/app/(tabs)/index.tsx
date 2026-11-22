@@ -3,7 +3,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { MapScreen } from "@/map/MapScreen";
 
-type Params = { place?: string; event?: string; notice?: string; q?: string };
+type Params = { place?: string; event?: string; notice?: string; q?: string; at?: string };
 
 /** The place, event or notice the route names, as ?place=, ?event= or ?notice= ("View on map"). */
 function targetOf(params: Params): Selection | null {
@@ -33,7 +33,8 @@ export default function MapTab() {
         onOpenDetail={(marker) => router.push(detailPath(marker))}
         onSearch={() => router.push("/search")}
         search={search}
-        onSearchClear={() => router.setParams({ q: undefined })}
+        searchRound={params.at ?? null}
+        onSearchClear={() => router.setParams({ q: undefined, at: undefined })}
       />
     </SafeAreaView>
   );

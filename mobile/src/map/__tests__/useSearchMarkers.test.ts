@@ -66,6 +66,25 @@ test("asks for the first fifty places that match, and gives them as markers with
   expect(result.current.total).toBe(60);
 });
 
+test("the same words sent again ask again, so the map fits to them again", async () => {
+  getPlacesMock.mockResolvedValue(page(1, "harbour-coffee"));
+  const { result, rerender } = await renderHook(({ round }: { round: string }) => useSearchMarkers("coffee", round), {
+    initialProps: { round: "1" },
+  });
+  await act(async () => {});
+  expect(result.current.status).toBe("ready");
+
+  const again = pending();
+  getPlacesMock.mockReturnValue(again.promise);
+  await rerender({ round: "2" });
+  // Loading in between: the map's fit goes away and comes back, so the map moves to it again.
+  expect(result.current.status).toBe("loading");
+  await act(async () => again.resolve(page(1, "harbour-coffee")));
+
+  expect(getPlacesMock).toHaveBeenCalledTimes(2);
+  expect(result.current.status).toBe("ready");
+});
+
 test("a failed search says so and can be asked again", async () => {
   getPlacesMock.mockRejectedValueOnce(new Error("offline")).mockResolvedValue(page(1, "harbour-coffee"));
   const { result } = await renderHook(() => useSearchMarkers("coffee"));
