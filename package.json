@@ -10,7 +10,8 @@
   ],
   "scripts": {
     "test": "npm run test --workspaces --if-present",
-    "lint": "npm run lint --workspaces --if-present"
+    "lint": "npm run lint --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present"
   },
   "overrides": {
     "@swc/core": "1.15.47"

@@ -531,6 +531,7 @@ Web과 App에서 같은 지도 스타일을 사용한다.
 - Docker: Backend와 Web은 Dockerfile 하나씩으로 이미지를 만들고, 어느 구성이든 같은 이미지와 환경 변수 이름을 쓴다.
 - 무료 구성(지금): Render(`render.yaml`: API와 Web은 Docker, Admin은 정적 사이트) + Neon(PostgreSQL + PostGIS). [배포 v1](docs/07-deployment.md)
 - 서버 1대 구성(유료로 옮길 때): Docker Compose + Caddy(HTTPS 인증서를 스스로 받고 갱신, Admin 정적 파일, 프록시). [deploy/README.md](deploy/README.md)
+- CI: GitHub Actions(`.github/workflows/ci.yml`). Pull Request와 `main`에 push할 때마다 Backend 테스트(Testcontainers의 PostGIS), Seed 스크립트 테스트, `shared` · `web` · `admin` · `mobile` 각각의 Lint, 타입 검사, 테스트, 빌드를 돌린다. 같은 검사를 로컬에서는 저장소 루트의 `npm run lint`, `npm run typecheck`, `npm test`와 `backend`의 `./gradlew test`로 한다. e2e(`e2e/`)는 서버 전체가 떠 있어야 해서 CI에 넣지 않고 따로 돌린다.
 
 ### API
 
@@ -875,6 +876,8 @@ Citizen / Resident / Tourist
 - [x] 16주차 Hardening (쓸 수 없는 Refresh Token을 매일 정리, Web의 아이콘 · 매니페스트 · 기본 공유 이미지, App 탭 아이콘과 다크 모드에서도 밝은 화면 · 상태 표시줄, 비밀번호를 잊었을 때 안내, 브랜드 색과 아이콘, 사진 없는 장소의 그림, Marker 안의 종류별 그림, 로컬 서버 구성의 통합 테스트와 Android 에뮬레이터(다크 모드)에서 확인)
 - [x] 17주차 Security Updates (Next.js 16.4.6의 보안 수정, Expo SDK 57 패치 버전과 새 개발 빌드, 개발 도구의 undici · zod) — 남은 npm 권고는 다음 Expo SDK로 올릴 때 함께 고친다(expo-router의 query-string, Expo 빌드 도구의 minimatch)
 - [x] 18주차 Expo SDK 58 (React Native 0.88 · React 19.3으로 Web과 같은 React, 앱 테스트를 React Native Testing Library 14 · Jest 30으로, release 빌드의 R8 코드 축소, Windows에서 C++ 라이브러리 빌드 경로 보완, 새 개발 빌드와 release 빌드를 Android 에뮬레이터에서 확인) — expo-router의 high 권고 3건을 고쳤다. 남은 moderate 권고는 Jest 30의 glob과 Expo 빌드 도구의 minimatch로, 아직 고친 버전이 없고 앱에는 실리지 않는다
+
+- [x] 19주차 CI (GitHub Actions: Backend 테스트, Seed 스크립트 테스트, 워크스페이스별 Lint · 타입 검사 · 테스트 · 빌드), 12~18주차 코드 리뷰에서 찾은 문제 수정
 
 ### Next
 
