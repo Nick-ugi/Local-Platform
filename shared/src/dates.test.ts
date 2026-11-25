@@ -29,6 +29,17 @@ test("the event's day is the New Zealand day, not the UTC day", () => {
   expect(formatEventWhen('2026-10-16T19:00:00Z', null)).toBe('Sat 17 Oct · 8:00 am')
 })
 
+test('an event given only its day shows the day alone', () => {
+  expect(formatEventWhen('2027-02-07T00:00:00+13:00', '2027-02-08T00:00:00+13:00')).toBe('Sun 7 Feb')
+  expect(formatEventWhen('2027-02-07T00:00:00+13:00', '2027-02-08T00:00:00+13:00', { year: true })).toBe(
+    'Sun 7 Feb 2027',
+  )
+  // Over several days the days are shown as for any event.
+  expect(formatEventWhen('2027-02-25T00:00:00+13:00', '2027-03-01T00:00:00+13:00')).toBe('25 Feb - 28 Feb')
+  // A start at midnight with no end still says its time.
+  expect(formatEventWhen('2027-02-07T00:00:00+13:00', null)).toBe('Sun 7 Feb · 12:00 am')
+})
+
 test('a detail page adds the year', () => {
   expect(formatEventWhen('2026-10-09T17:00:00+13:00', '2026-10-09T21:00:00+13:00', { year: true })).toBe(
     'Fri 9 Oct 2026 · 5:00 pm - 9:00 pm',
