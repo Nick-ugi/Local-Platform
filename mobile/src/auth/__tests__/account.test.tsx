@@ -178,19 +178,16 @@ describe("Forgot your password?", () => {
   });
   afterEach(() => {
     openURL.mockRestore();
-    delete process.env.EXPO_PUBLIC_CONTACT_EMAIL;
+    delete process.env.EXPO_PUBLIC_SITE_URL;
   });
 
-  test("Log in offers to email the operator, as on the web; Sign up does not", async () => {
-    process.env.EXPO_PUBLIC_CONTACT_EMAIL = "hello@queenstown.example";
+  test("Log in opens the web app's page that emails a link; Sign up does not offer it", async () => {
+    process.env.EXPO_PUBLIC_SITE_URL = "https://queenstown.example";
     const view = await renderScreen(<AuthScreen mode="login" onDone={jest.fn()} onSwitch={jest.fn()} />);
     await settle();
 
-    expect(screen.getByText("Forgot your password?")).toBeOnTheScreen();
-    await act(async () => fireEvent.press(screen.getByRole("link", { name: "Email us" })));
-    expect(openURL).toHaveBeenCalledWith(
-      "mailto:hello@queenstown.example?subject=Forgotten%20password&body=The%20email%20address%20of%20my%20account%3A%20",
-    );
+    await act(async () => fireEvent.press(screen.getByRole("link", { name: "Forgot your password?" })));
+    expect(openURL).toHaveBeenCalledWith("https://queenstown.example/forgot-password");
     await view.unmount();
 
     await renderScreen(<AuthScreen mode="signup" onDone={jest.fn()} onSwitch={jest.fn()} />);
@@ -198,20 +195,16 @@ describe("Forgot your password?", () => {
     expect(screen.queryByText("Forgot your password?")).toBeNull();
   });
 
-  test("without a usable contact address there is nothing to offer", async () => {
-    await renderScreen(<AuthScreen mode="login" onDone={jest.fn()} onSwitch={jest.fn()} />);
-    await settle();
-    expect(screen.queryByText("Forgot your password?")).toBeNull();
-  });
-
-  test("a phone without a mail app gives the address to write to", async () => {
-    process.env.EXPO_PUBLIC_CONTACT_EMAIL = "hello@queenstown.example";
+  test("a phone that cannot open the browser gives the address", async () => {
+    process.env.EXPO_PUBLIC_SITE_URL = "https://queenstown.example";
     openURL.mockRejectedValue(new Error("No Activity found"));
     await renderScreen(<AuthScreen mode="login" onDone={jest.fn()} onSwitch={jest.fn()} />);
     await settle();
 
-    await act(async () => fireEvent.press(screen.getByRole("link", { name: "Email us" })));
+    await act(async () => fireEvent.press(screen.getByRole("link", { name: "Forgot your password?" })));
 
-    expect(screen.getByText("Couldn't open a mail app. Email hello@queenstown.example for help.")).toBeOnTheScreen();
+    expect(
+      screen.getByText("Couldn't open the browser. Go to https://queenstown.example/forgot-password to set a new password."),
+    ).toBeOnTheScreen();
   });
 });
