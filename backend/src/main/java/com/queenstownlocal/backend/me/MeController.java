@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.queenstownlocal.backend.auth.AuthRateLimiter;
 import com.queenstownlocal.backend.auth.AuthRequests;
 import com.queenstownlocal.backend.auth.AuthService;
+import com.queenstownlocal.backend.auth.ClientAddress;
 import com.queenstownlocal.backend.auth.TokenResponse;
 import com.queenstownlocal.backend.security.AuthenticatedUser;
 
@@ -31,10 +32,14 @@ public class MeController {
 
 	private final AuthRateLimiter rateLimiter;
 
-	public MeController(AuthService authService, FavoriteService favoriteService, AuthRateLimiter rateLimiter) {
+	private final ClientAddress clientAddress;
+
+	public MeController(AuthService authService, FavoriteService favoriteService, AuthRateLimiter rateLimiter,
+			ClientAddress clientAddress) {
 		this.authService = authService;
 		this.favoriteService = favoriteService;
 		this.rateLimiter = rateLimiter;
+		this.clientAddress = clientAddress;
 	}
 
 	@GetMapping
@@ -48,7 +53,7 @@ public class MeController {
 	void delete(Authentication authentication, @Valid @RequestBody AuthRequests.DeleteAccount request,
 			HttpServletRequest http) {
 		AuthenticatedUser user = AuthenticatedUser.of(authentication);
-		this.rateLimiter.acquireAccountDeletion(http.getRemoteAddr(), user.id());
+		this.rateLimiter.acquireAccountDeletion(this.clientAddress.of(http), user.id());
 		this.authService.deleteAccount(user, request.password());
 	}
 
