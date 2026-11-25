@@ -99,8 +99,9 @@ test("S5: the admin registers a place, an event and a notice", async () => {
 
   await page.goto(`${ADMIN}/events/new`);
   await field(page, "Title").fill(event.title);
-  await field(page, "Starts (NZ time)").fill(nzLocal(new Date(now + HOUR)));
-  await field(page, "Ends (NZ time, optional)").fill(nzLocal(new Date(now + 3 * HOUR)));
+  // On now, so it is in this week's list at any hour: one starting later on a Sunday night would be next week's.
+  await field(page, "Starts (NZ time)").fill(nzLocal(new Date(now - HOUR)));
+  await field(page, "Ends (NZ time, optional)").fill(nzLocal(new Date(now + 2 * HOUR)));
   await field(page, "Venue").fill("Earnslaw Park");
   await page.getByRole("spinbutton", { name: "Latitude" }).fill("-45.0331");
   await page.getByRole("spinbutton", { name: "Longitude" }).fill("168.6597");

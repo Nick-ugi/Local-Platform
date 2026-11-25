@@ -8,9 +8,11 @@ import { clearRecentPlaces, loadRecentPlaces, type RecentPlace } from "./recentP
 
 /**
  * "Recently viewed" on Search before a search: the places the visitor opened lately, latest first,
- * to open again, and Clear to forget them. Nothing when there are none.
+ * to open again, and Clear to forget them. Nothing when there are none. Search stays open under a
+ * place the visitor opens from it, so the screen gives a new `refreshKey` each time it comes back
+ * into view and the list is read again.
  */
-export function RecentlyViewed({ onOpen }: { onOpen: (place: RecentPlace) => void }) {
+export function RecentlyViewed({ onOpen, refreshKey = 0 }: { onOpen: (place: RecentPlace) => void; refreshKey?: number }) {
   const t = useTranslations("Search");
   const tCategory = useTranslations("Category");
   const [places, setPlaces] = useState<RecentPlace[]>([]);
@@ -18,14 +20,14 @@ export function RecentlyViewed({ onOpen }: { onOpen: (place: RecentPlace) => voi
   useEffect(() => {
     let live = true;
     void loadRecentPlaces().then((list) => {
-      if (live && list.length > 0) {
+      if (live) {
         setPlaces(list);
       }
     });
     return () => {
       live = false;
     };
-  }, []);
+  }, [refreshKey]);
 
   if (places.length === 0) {
     return null;

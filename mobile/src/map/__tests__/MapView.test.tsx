@@ -278,6 +278,23 @@ test("a press on a cluster moves in to where it comes apart, and selects nothing
   expect(props.onSelect).not.toHaveBeenCalled();
 });
 
+test("a press on a cluster that is gone by the time it is looked up does nothing", async () => {
+  const { props } = await renderMap({ markers: [kitchen, bakery] });
+  mockSdk.expansionZoom.mockRejectedValueOnce(new Error("No cluster with the specified id"));
+  const cluster = {
+    type: "Feature",
+    geometry: { type: "Point", coordinates: [168.66, -45.032] },
+    properties: { cluster: true, cluster_id: 7, point_count: 2 },
+  };
+
+  await expect(
+    (mockSdk.sources.markers.onPress as (event: unknown) => Promise<void>)({ features: [cluster] }),
+  ).resolves.toBeUndefined();
+
+  expect(mockSdk.setCamera).not.toHaveBeenCalled();
+  expect(props.onSelect).not.toHaveBeenCalled();
+});
+
 test("a press beside every marker clears the selection", async () => {
   const { props } = await renderMap({ markers: [kitchen], selectedKey: "place:lakeside-kitchen" });
 

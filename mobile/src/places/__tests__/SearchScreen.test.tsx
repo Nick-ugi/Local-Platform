@@ -63,6 +63,23 @@ test("before a search the places seen lately are there to open again, and Clear 
   expect(await loadRecentPlaces()).toEqual([]);
 });
 
+test("back on Search after opening a place, that place is first in Recently viewed", async () => {
+  await rememberPlace({ slug: "lakeside-kitchen", name: "Lakeside Kitchen", category: "food", subtype: null });
+  await rememberPlace({ slug: "harbour-coffee", name: "Harbour Coffee", category: "cafe", subtype: null });
+  const view = await renderScreen(<SearchScreen q="" {...handlers} recentKey={1} />);
+  await act(async () => {});
+
+  // The visitor opens Lakeside Kitchen from here (the place screen remembers it) and comes back.
+  await rememberPlace({ slug: "lakeside-kitchen", name: "Lakeside Kitchen", category: "food", subtype: null });
+  await view.rerender(<SearchScreen q="" {...handlers} recentKey={2} />);
+  await act(async () => {});
+
+  expect(screen.getAllByText(/Harbour Coffee|Lakeside Kitchen/).map((text) => text.props.children)).toEqual([
+    "Lakeside Kitchen",
+    "Harbour Coffee",
+  ]);
+});
+
 test("without places seen lately there is only the hint", async () => {
   await openSearch("");
 

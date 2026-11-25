@@ -1,6 +1,6 @@
 import type { TokenResponse } from "@queenstown/shared";
 import { type NextRequest, NextResponse } from "next/server";
-import { callBackend, clearSession, readSession, refreshTokens, relay } from "@/lib/auth/server";
+import { callBackend, clearSession, readSession, refreshTokens, relay, setSession } from "@/lib/auth/server";
 import { visitorAddress } from "@/lib/auth/signIn";
 
 /**
@@ -55,6 +55,10 @@ export async function POST(request: NextRequest): Promise<Response> {
   const next = new NextResponse(response.body, { status: response.status, headers: response.headers });
   if (answer.status === 401) {
     clearSession(next);
+  } else if (renewed !== null) {
+    // Renewing used up the old refresh token: the new ones must reach the browser, or a refused
+    // password (403) would leave it signed out.
+    setSession(next, renewed);
   }
   return next;
 }

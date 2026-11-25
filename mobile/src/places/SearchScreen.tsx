@@ -18,6 +18,8 @@ type Props = {
   onExplore: () => void;
   /** Shows the results on the map (SEARCH-03). */
   onShowOnMap: (q: string) => void;
+  /** Changes each time the screen comes back into view, so "Recently viewed" is read again. */
+  recentKey?: number;
 };
 
 /**
@@ -25,7 +27,7 @@ type Props = {
  * places match, "Show on map" (SEARCH-03) and the places, nearest first. When nothing matches it says
  * so and points to Explore. Before a search it shows the places seen lately.
  */
-export function SearchScreen({ q, onSubmit, onOpen, onExplore, onShowOnMap }: Props) {
+export function SearchScreen({ q, onSubmit, onOpen, onExplore, onShowOnMap, recentKey }: Props) {
   const t = useTranslations("Search");
   const tState = useTranslations("State");
   const [value, setValue] = useState(q);
@@ -71,7 +73,7 @@ export function SearchScreen({ q, onSubmit, onOpen, onExplore, onShowOnMap }: Pr
       </View>
       {q === "" ? (
         <ScrollView keyboardShouldPersistTaps="handled">
-          <RecentlyViewed onOpen={onOpen} />
+          <RecentlyViewed onOpen={onOpen} refreshKey={recentKey} />
           <StateMessage text={t("hint")} />
         </ScrollView>
       ) : (

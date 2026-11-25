@@ -1,0 +1,85 @@
+# Checks every pull request and every push to main: the backend's tests (with PostGIS in Docker,
+# through Testcontainers), and for each npm workspace its lint, type check, tests and build. The
+# end-to-end tests (e2e/) need the whole stack running and stay a manual step (e2e/README.md).
+
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# A newer push to the same branch or pull request stops the run that is still going.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Backend
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+      # Caches Gradle's downloads and checks that gradle-wrapper.jar is a real Gradle release.
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Test
+        working-directory: backend
+        run: ./gradlew test
+      - name: Keep the test report
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: backend-test-report
+          path: backend/build/reports/tests/test
+          retention-days: 7
+
+  seed:
+    name: Seed scripts
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+      - name: Test the OpenStreetMap import
+        run: node --test backend/seed/osm/mapping.test.mjs
+
+  workspace:
+    name: ${{ matrix.workspace }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      # One workspace failing does not hide the others' results.
+      fail-fast: false
+      matrix:
+        workspace: [shared, web, admin, mobile]
+    steps:
+      - uses: actions/checkout@v7
+      # The same Node.js as the web and admin images (web/Dockerfile).
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+      - name: Install
+        run: npm ci
+      # Each step runs only when the workspace has that script: shared has no lint, mobile no build.
+      - name: Lint
+        run: npm run lint --workspace ${{ matrix.workspace }} --if-present
+      - name: Type check
+        run: npm run typecheck --workspace ${{ matrix.workspace }} --if-present
+      - name: Test
+        run: npm run test --workspace ${{ matrix.workspace }} --if-present
+      - name: Build
+        run: npm run build --workspace ${{ matrix.workspace }} --if-present
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"

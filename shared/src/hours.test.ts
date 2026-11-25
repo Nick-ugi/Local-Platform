@@ -59,6 +59,20 @@ describe('parseOpeningHours', () => {
     expect(week[6]).toEqual([])
   })
 
+  test('a comma rule for days already given adds to their hours', () => {
+    // OpenStreetMap's comma is an additional rule: Wednesday is open in the morning and afternoon.
+    const week = days(parseOpeningHours('Mo-Fr 08:00-12:00, We 14:00-18:00'))
+    expect(week[2]).toEqual([
+      [h(8), h(12)],
+      [h(14), h(18)],
+    ])
+    expect(week[1]).toEqual([[h(8), h(12)]])
+  })
+
+  test('midnight to midnight every day is always open', () => {
+    expect(parseOpeningHours('Mo-Su 00:00-24:00')).toEqual({ kind: 'always' })
+  })
+
   test('lists with gaps and spaces', () => {
     const week = days(parseOpeningHours('Mo, We 10:00-15:00; Tu 12:00-15:00; Th-Su 10:00-16:00'))
     expect(week[0]).toEqual([[h(10), h(15)]])
@@ -189,5 +203,23 @@ describe('openStatus', () => {
       state: 'closed',
       opensAt: null,
     })
+  })
+
+  test('hours that carry on past midnight close when the hours of the next day end', () => {
+    // Friday 23:45: open until Saturday 2:00, not "closes soon" at midnight.
+    expect(
+      openStatus(parseOpeningHours('Fr 18:00-24:00; Sa 00:00-02:00')!, nz('2026-10-23T23:45:00+13:00')),
+    ).toEqual({ state: 'open', closesAt: '2:00 am', soon: false })
+  })
+
+  test('a day that is open all day shows as such', () => {
+    expect(formatWeeklyHours(parseOpeningHours('Mo-Fr 00:00-24:00; Sa-Su 09:00-17:00')!)).toEqual([
+      'Mon - Fri · Open 24 hours',
+      'Sat - Sun · 9:00 am - 5:00 pm',
+    ])
+    // Thursday 23:45 runs on into Friday, which is open all day too.
+    expect(
+      openStatus(parseOpeningHours('Mo-Fr 00:00-24:00; Sa-Su 09:00-17:00')!, nz('2026-10-22T23:45:00+13:00')),
+    ).toEqual({ state: 'open', closesAt: '12:00 am', soon: false })
   })
 })

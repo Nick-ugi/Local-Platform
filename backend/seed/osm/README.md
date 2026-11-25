@@ -21,7 +21,9 @@ bash backend/seed/load-seed.sh
 
 - 범위는 Queenstown 중심(-45.0312, 168.6626)에서 15km, 이름이 있는 것만이다.
 - 분류: `amenity=restaurant|fast_food` → food, `cafe` → cafe, `bar|pub|biergarten` → bar, `tourism=attraction|viewpoint`와 `leisure=park` → activity, `shop=*` → shopping, `amenity=toilets|parking|library` → facility(toilet, parking, library), `clinic|doctors|hospital|pharmacy` → facility/medical, `tourism=information` + `information=office` → facility/information.
-- 이미 파일에 있는 장소는 slug를 그대로 쓴다(같은 OpenStreetMap 주소로 찾는다). 한 번 공개한 slug는 바꾸지 않는다.
+> **Admin에서 고친 장소가 있으면 다시 올리기 전에 확인한다.** `load-seed.sh`는 파일의 값으로 DB를 덮는다(`upsert-places.sql`). 파일의 모든 줄은 `public`이라, Admin에서 Private으로 내린 장소도 다시 공개되고 Admin에서 고친 주소나 설명도 OpenStreetMap의 값으로 돌아간다. 다시 가져온 뒤에는 Admin에서 고친 장소를 파일에서 지우거나 그 값으로 맞춘 다음 올린다.
+
+- 이미 파일에 있는 장소는 slug를 그대로 쓴다(같은 OpenStreetMap 주소로 찾는다). 한 번 공개한 slug는 바꾸지 않는다. 새 장소는 파일에 있던 어떤 slug와도 겹치지 않는 이름을 받는다. OpenStreetMap에서 사라진 장소의 slug도 쓰지 않는다(DB에 남아 있고, 같은 slug로 올리면 그 장소를 덮는다).
 - 주소 태그가 없으면 주소는 `Queenstown`이다. 이런 장소는 아래 "주소 보완"의 캐시(`reverse-cache.json`)로 도로 이름을 채운다. 길이가 넘치는 전화번호와 영업시간, http(s)가 아닌 웹사이트는 비운다.
 - OpenStreetMap에서 사라진 장소는 파일에서 빠지지만 DB에서는 지워지지 않는다. 내릴 때는 Admin에서 Private으로 바꾼다.
 - 영업시간은 OpenStreetMap의 표기(`Mo-Su 08:00-16:00`) 그대로 저장한다. 화면은 읽을 수 있는 표기면 요일별 줄과 지금 열려 있는지(뉴질랜드 시각)를 보여 주고, 아니면 그대로 보여 준다(`shared/src/hours.ts`).

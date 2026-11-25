@@ -1,6 +1,7 @@
 import type { Category, LatLng, PlaceSummary } from "@queenstown/shared";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getPlaces } from "@/api/places";
+import { appendNew } from "@/ui/usePagedList";
 
 /** Which places a list shows. */
 export interface ListQuery {
@@ -84,46 +85,59 @@ export function usePlaceList(query: ListQuery, position: LatLng | null): PlaceLi
     };
   }, [key, queryKey, category, q, latitude, longitude, attempt]);
 
-  const loadMore = useCallback(() => {
-    if (
-      loaded === null ||
-      loaded.key !== key ||
-      loaded.status !== "ready" ||
-      loaded.more === "loading" ||
-      loaded.items.length >= loaded.total
-    ) {
-      return;
-    }
-    const controller = new AbortController();
-    moreRequest.current = controller;
-    const next = loaded.page + 1;
-    const at = latitude === null || longitude === null ? null : { latitude, longitude };
-    setLoaded({ ...loaded, more: "loading" });
-    getPlaces({ category, q, position: at, page: next }, { signal: controller.signal }).then(
-      (page) => {
-        if (!controller.signal.aborted && current.current === key) {
-          setLoaded((list) =>
-            list === null || list.key !== key
-              ? list
-              : { ...list, items: [...list.items, ...page.items], total: page.total, page: next, more: "idle" },
-          );
-        }
-      },
-      () => {
-        if (!controller.signal.aborted && current.current === key) {
-          setLoaded((list) => (list === null || list.key !== key ? list : { ...list, more: "error" }));
-        }
-      },
-    );
-  }, [loaded, key, category, q, latitude, longitude]);
+  const fetchNext = useCallback(
+    (afterFailure: boolean) => {
+      if (
+        loaded === null ||
+        loaded.key !== key ||
+        loaded.status !== "ready" ||
+        loaded.more === "loading" ||
+        // After a failure only retry() asks again: the list asks for more each time its height changes.
+        (loaded.more === "error" && !afterFailure) ||
+        loaded.items.length >= loaded.total
+      ) {
+        return;
+      }
+      const controller = new AbortController();
+      moreRequest.current = controller;
+      const next = loaded.page + 1;
+      const at = latitude === null || longitude === null ? null : { latitude, longitude };
+      setLoaded({ ...loaded, more: "loading" });
+      getPlaces({ category, q, position: at, page: next }, { signal: controller.signal }).then(
+        (page) => {
+          if (!controller.signal.aborted && current.current === key) {
+            setLoaded((list) =>
+              list === null || list.key !== key
+                ? list
+                : {
+                    ...list,
+                    items: appendNew(list.items, page.items, (place) => place.slug),
+                    total: page.total,
+                    page: next,
+                    more: "idle",
+                  },
+            );
+          }
+        },
+        () => {
+          if (!controller.signal.aborted && current.current === key) {
+            setLoaded((list) => (list === null || list.key !== key ? list : { ...list, more: "error" }));
+          }
+        },
+      );
+    },
+    [loaded, key, category, q, latitude, longitude],
+  );
+
+  const loadMore = useCallback(() => fetchNext(false), [fetchNext]);
 
   const retry = useCallback(() => {
     if (loaded !== null && loaded.key === key && loaded.status === "ready") {
-      loadMore();
+      fetchNext(true);
     } else {
       setAttempt((count) => count + 1);
     }
-  }, [loaded, key, loadMore]);
+  }, [loaded, key, fetchNext]);
 
   if (loaded === null || loaded.key !== key) {
     // A new position for the same list keeps the places on screen while the new order loads.

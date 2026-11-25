@@ -84,12 +84,14 @@ export function parseOpeningHours(text: string | null): WeeklyHours | null {
     return { kind: 'always' }
   }
   const days: (Interval[] | null)[] = Array.from({ length: 7 }, () => null)
+  // A semicolon starts a rule that replaces what earlier rules said about its days. A comma before
+  // a day starts an additional rule, which adds to them: "Mo-Fr 08:00-12:00, We 14:00-18:00" is
+  // open on Wednesday morning and afternoon.
   const rules = value
     .split(';')
-    .flatMap((rule) => rule.split(RULE_COMMA))
-    .map((rule) => rule.trim())
-    .filter(Boolean)
-  for (const rule of rules) {
+    .flatMap((rule) => rule.split(RULE_COMMA).map((part, index) => ({ text: part.trim(), adds: index > 0 })))
+    .filter((rule) => rule.text)
+  for (const { text: rule, adds } of rules) {
     let selected: number[] | null = [0, 1, 2, 3, 4, 5, 6]
     let times = rule
     if (!/^\d/.test(rule)) {
@@ -104,10 +106,14 @@ export function parseOpeningHours(text: string | null): WeeklyHours | null {
     if (!selected || !intervals) {
       return null
     }
-    // A later rule replaces what an earlier one said about its days.
     for (const day of selected) {
-      days[day] = intervals
+      const before = days[day]
+      days[day] = adds && before ? [...before, ...intervals].sort((a, b) => a[0] - b[0]) : intervals
     }
+  }
+  // Every day from midnight to midnight is always open, with no closing time to show.
+  if (days.every((day) => day?.length === 1 && day[0][0] === 0 && day[0][1] === DAY_MINUTES)) {
+    return { kind: 'always' }
   }
   return { kind: 'weekly', days: days.map((day) => day ?? []) }
 }
@@ -121,9 +127,33 @@ function clock(minutes: number): string {
 }
 
 function describeDay(intervals: Interval[]): string {
+  if (intervals.length === 1 && intervals[0][0] === 0 && intervals[0][1] === DAY_MINUTES) {
+    return 'Open 24 hours'
+  }
   return intervals.length === 0
     ? 'Closed'
     : intervals.map(([start, end]) => `${clock(start)} - ${clock(end)}`).join(', ')
+}
+
+/**
+ * When a place that is open until `end` (minutes from the start of `day`) really closes: an end at
+ * or past midnight that the next day's hours carry on from ("Fr 18:00-24:00; Sa 00:00-02:00") runs
+ * on. Null when it never stops.
+ */
+function closingTime(days: Interval[][], day: number, end: number): number | null {
+  let closes = end
+  for (let ahead = 1; ahead <= 7; ahead++) {
+    const midnight = ahead * DAY_MINUTES
+    if (closes < midnight) {
+      return closes
+    }
+    const next = days[(day + ahead) % 7].find(([start]) => start === closes - midnight)
+    if (!next) {
+      return closes
+    }
+    closes = midnight + next[1]
+  }
+  return null
 }
 
 /** One line per run of consecutive days with the same hours: 'Mon - Fri · 8:00 am - 5:00 pm'. */
@@ -170,21 +200,23 @@ export function openStatus(hours: WeeklyHours, now: Date): OpenStatus {
     return { state: 'open', closesAt: null, soon: false }
   }
   const { day, minute } = nzWeekMinute(now)
-  const open = (end: number, at: number): OpenStatus => ({
-    state: 'open',
-    closesAt: clock(end),
-    soon: end - at <= SOON_MINUTES,
-  })
+  const open = (from: number, end: number, at: number): OpenStatus => {
+    const closes = closingTime(hours.days, from, end)
+    return closes === null
+      ? { state: 'open', closesAt: null, soon: false }
+      : { state: 'open', closesAt: clock(closes), soon: closes - at <= SOON_MINUTES }
+  }
   for (const [start, end] of hours.days[day]) {
     if (start <= minute && minute < end) {
-      return open(end, minute)
+      return open(day, end, minute)
     }
   }
   // Yesterday's evening that runs past midnight.
+  const yesterday = (day + 6) % 7
   const atYesterday = minute + DAY_MINUTES
-  for (const [start, end] of hours.days[(day + 6) % 7]) {
+  for (const [start, end] of hours.days[yesterday]) {
     if (start <= atYesterday && atYesterday < end) {
-      return open(end, atYesterday)
+      return open(yesterday, end, atYesterday)
     }
   }
   const later = hours.days[day].find(([start]) => start > minute)

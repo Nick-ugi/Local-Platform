@@ -221,3 +221,14 @@ test("reads places.csv back exactly as it was written", () => {
   assert.equal(rows[0].source, "OpenStreetMap");
   assert.equal(toCsv(rows), text);
 });
+
+test("never gives a new place the slug of one that left OpenStreetMap", () => {
+  // node/1 was published as public-toilet and is no longer in OpenStreetMap; it stays in the database.
+  const existing = new Map([["https://www.openstreetmap.org/node/1", "public-toilet"]]);
+  const rows = [{ name: "Public Toilet", sourceUrl: "https://www.openstreetmap.org/node/2" }];
+
+  assert.deepEqual(
+    assignSlugs(rows, existing).map((row) => row.slug),
+    ["public-toilet-2"],
+  );
+});

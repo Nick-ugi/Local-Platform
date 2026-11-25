@@ -95,15 +95,13 @@ export function slugBase(name) {
 /**
  * Adds slugs. A place already in places.csv keeps its slug (found by its source address), because a
  * published slug never changes (seed/README.md). A new place gets the slug of its name, numbered
- * "-2", "-3" and so on when that is taken.
+ * "-2", "-3" and so on when that is taken. Every slug already published is taken, including those of
+ * places that have left OpenStreetMap: they stay in the database, and the upsert matches by slug, so
+ * reusing one would overwrite that place with another.
  */
 export function assignSlugs(rows, existingSlugBySourceUrl) {
-  const taken = new Set();
-  const slugs = rows.map((row) => {
-    const kept = existingSlugBySourceUrl.get(row.sourceUrl);
-    if (kept) taken.add(kept);
-    return kept ?? null;
-  });
+  const taken = new Set(existingSlugBySourceUrl.values());
+  const slugs = rows.map((row) => existingSlugBySourceUrl.get(row.sourceUrl) ?? null);
   return rows.map((row, i) => {
     let slug = slugs[i];
     if (!slug) {

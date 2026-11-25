@@ -48,7 +48,7 @@ public class MeController {
 	void delete(Authentication authentication, @Valid @RequestBody AuthRequests.DeleteAccount request,
 			HttpServletRequest http) {
 		AuthenticatedUser user = AuthenticatedUser.of(authentication);
-		this.rateLimiter.acquire(http.getRemoteAddr(), "delete:" + user.id());
+		this.rateLimiter.acquireAccountDeletion(http.getRemoteAddr(), user.id());
 		this.authService.deleteAccount(user, request.password());
 	}
 

@@ -108,6 +108,13 @@ class AuthRateLimitTest {
 		wrongLogin("198.51.100.6", "someone.else@example.com").andExpect(status().isUnauthorized());
 	}
 
+	/** A log in email is kept in memory for the window, so one longer than any account's is refused first. */
+	@Test
+	void aLoginEmailLongerThanAnAccountsIsRefusedBeforeItIsCounted() throws Exception {
+		wrongLogin("198.51.100.1", "a".repeat(256) + "@example.com").andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.errors[0].field").value("email"));
+	}
+
 	@Test
 	void signUpHasTheSameLimit() throws Exception {
 		for (int i = 0; i < 20; i++) {

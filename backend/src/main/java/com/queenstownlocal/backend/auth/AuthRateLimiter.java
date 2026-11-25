@@ -66,23 +66,41 @@ public class AuthRateLimiter {
 		this.maxCounts = maxCounts;
 	}
 
+	/** Counts one sign up from the address, or refuses it with the time left in its window. */
+	public void acquireSignup(String clientAddress) {
+		acquire("signup|" + clientAddress, clientAddress);
+	}
+
 	/**
-	 * Counts one try from the address for the account (null for sign up), or refuses it with the time
-	 * left in its window.
+	 * Counts one log in from the address for the email, or refuses it. The email is tidied as
+	 * AuthService looks it up (strip, any case), so spellings that reach the same account share one
+	 * count.
 	 */
-	public void acquire(String clientAddress, String account) {
+	public void acquireLogin(String clientAddress, String email) {
+		acquire("login|" + clientAddress + "|" + email.strip().toLowerCase(Locale.ROOT), clientAddress);
+	}
+
+	/** Counts one try to delete the account from the address, or refuses it. */
+	public void acquireAccountDeletion(String clientAddress, long userId) {
+		acquire("delete|" + clientAddress + "|" + userId, clientAddress);
+	}
+
+	/**
+	 * Counts one try under the key, or refuses it with the time left in its window. Each kind of try
+	 * has its own prefix, so a log in cannot use up another kind's count.
+	 */
+	private void acquire(String key, String clientAddress) {
 		Instant now = this.clock.instant();
 		if (this.windows.size() >= this.maxCounts / 2 && !now.isBefore(this.nextTidy)) {
 			this.nextTidy = now.plus(TIDY_EVERY);
 			this.windows.values().removeIf(window -> window.isOver(now));
 		}
-		String key = account == null ? clientAddress : clientAddress + " " + account.trim().toLowerCase(Locale.ROOT);
 		if (this.windows.size() >= this.maxCounts && !this.windows.containsKey(key)) {
 			log.warn("Log in and sign up limit is full ({} counts); refusing new ones for now", this.maxCounts);
 			throw new TooManyRequestsException(TIDY_EVERY);
 		}
 		Window window = this.windows.compute(key,
-				(address, current) -> current == null || current.isOver(now) ? new Window(now, 1) : current.next());
+				(k, current) -> current == null || current.isOver(now) ? new Window(now, 1) : current.next());
 		if (window.attempts() > MAX_ATTEMPTS) {
 			log.info("Too many log in or sign up attempts from {}", clientAddress);
 			throw new TooManyRequestsException(Duration.between(now, window.start().plus(WINDOW)));

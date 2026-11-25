@@ -161,7 +161,13 @@ export function MapView({
       if (feature.geometry.type !== "Point") {
         return;
       }
-      const zoom = await markersRef.current?.getClusterExpansionZoom(feature);
+      let zoom: number | undefined;
+      try {
+        zoom = await markersRef.current?.getClusterExpansionZoom(feature);
+      } catch {
+        // The markers changed under the press and this cluster is gone: nothing to zoom into.
+        return;
+      }
       if (typeof zoom === "number") {
         cameraRef.current?.setCamera({
           centerCoordinate: feature.geometry.coordinates,
