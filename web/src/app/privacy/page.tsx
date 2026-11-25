@@ -8,7 +8,7 @@ import { LegalPage, LegalSection } from "@/components/legal/LegalPage";
 export const dynamic = "force-dynamic";
 
 /** The date of this version. Change it with the text. */
-const UPDATED = "2026-11-03T00:00:00+13:00";
+const UPDATED = "2026-11-25T00:00:00+13:00";
 
 export async function generateMetadata(): Promise<Metadata> {
   const [tPages, t] = await Promise.all([getTranslations("Pages"), getTranslations("Privacy")]);
