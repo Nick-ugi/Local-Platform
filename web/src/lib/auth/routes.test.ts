@@ -9,7 +9,15 @@ import { POST as requestReset } from "@/app/api/auth/password-reset/route";
 import { DELETE as removeFavorite, GET as getMe } from "@/app/api/v1/me/[[...path]]/route";
 import { loginPath, safeNext } from "./next";
 
-type Call = { url: string; method: string; auth: string | null; body: string | null; forwardedFor: string | null };
+type Call = {
+  url: string;
+  method: string;
+  auth: string | null;
+  body: string | null;
+  forwardedFor: string | null;
+  visitor?: string;
+  secret?: string;
+};
 
 /** The backend: each call goes to `answer`; the calls are kept. */
 function backend(answer: (call: Call) => Response) {
@@ -24,7 +32,12 @@ function backend(answer: (call: Call) => Response) {
         body: typeof init.body === "string" ? init.body : null,
         forwardedFor: new Headers(init.headers).get("X-Forwarded-For"),
       };
-      calls.push(call);
+      // Only when sent, so that the calls without them still equal their plain shape.
+      calls.push({
+        ...call,
+        visitor: new Headers(init.headers).get("X-Visitor-Address") ?? undefined,
+        secret: new Headers(init.headers).get("X-Web-Proxy-Secret") ?? undefined,
+      });
       return answer(call);
     }),
   );
@@ -64,7 +77,10 @@ function setCookies(response: Response): Record<string, string> {
   );
 }
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+});
 
 test("login tells the backend the visitor's address, as the proxy in front of this site gave it", async () => {
   const calls = backend(() => Response.json(tokens(1)));
@@ -79,6 +95,39 @@ test("login tells the backend the visitor's address, as the proxy in front of th
   );
 
   expect(calls[0].forwardedFor).toBe("203.0.113.5");
+});
+
+test("with WEB_PROXY_SECRET, login also sends the address with the secret, for a backend behind Render's proxy", async () => {
+  vi.stubEnv("WEB_PROXY_SECRET", "shared-with-the-backend");
+  const calls = backend(() => Response.json(tokens(1)));
+
+  await login(
+    request("/api/auth/login", {
+      method: "POST",
+      body: '{"email":"kiri@example.com","password":"x"}',
+      forwardedFor: "198.51.100.9, 203.0.113.5",
+    }),
+  );
+
+  expect(calls[0]).toMatchObject({
+    forwardedFor: "203.0.113.5",
+    visitor: "203.0.113.5",
+    secret: "shared-with-the-backend",
+  });
+});
+
+test("without WEB_PROXY_SECRET, login sends no secret", async () => {
+  const calls = backend(() => Response.json(tokens(1)));
+
+  await login(
+    request("/api/auth/login", {
+      method: "POST",
+      body: '{"email":"kiri@example.com","password":"x"}',
+      forwardedFor: "203.0.113.5",
+    }),
+  );
+
+  expect(calls[0]).toMatchObject({ forwardedFor: "203.0.113.5", visitor: undefined, secret: undefined });
 });
 
 test("login sends no address when there is no proxy in front", async () => {

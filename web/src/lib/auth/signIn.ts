@@ -16,16 +16,34 @@ export function visitorAddress(request: NextRequest): string | null {
 }
 
 /**
+ * Headers that tell the backend who the visitor is, for its limits on tries: without them every
+ * visitor would be this server.
+ *
+ * On one server (deploy/) the backend trusts this server's X-Forwarded-For. On Render this server
+ * calls the backend's public address and Render's proxy adds this server's own address, so the
+ * address also goes in X-Visitor-Address with WEB_PROXY_SECRET, which the backend shares
+ * (backend/README.md). The secret goes only to the backend.
+ */
+export function visitorHeaders(request: NextRequest): Record<string, string> {
+  const visitor = visitorAddress(request);
+  if (!visitor) {
+    return {};
+  }
+  const headers: Record<string, string> = { "X-Forwarded-For": visitor };
+  const secret = process.env.WEB_PROXY_SECRET;
+  if (secret) {
+    headers["X-Visitor-Address"] = visitor;
+    headers["X-Web-Proxy-Secret"] = secret;
+  }
+  return headers;
+}
+
+/**
  * POST /api/auth/login and /api/auth/signup: the backend checks the email and password, the tokens
  * go into cookies, and the browser gets the account only. Errors pass through as Problem Details.
  */
 export async function signIn(request: NextRequest, backendPath: "/auth/login" | "/auth/signup"): Promise<Response> {
-  const headers: Record<string, string> = { "Content-Type": "application/json" };
-  const visitor = visitorAddress(request);
-  if (visitor) {
-    // The backend limits tries per visitor; without this every visitor would be this server.
-    headers["X-Forwarded-For"] = visitor;
-  }
+  const headers = { "Content-Type": "application/json", ...visitorHeaders(request) };
   const answer = await callBackend(backendPath, { method: "POST", headers, body: await request.text() });
   if (!answer.ok) {
     return relay(answer);

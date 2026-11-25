@@ -1,7 +1,7 @@
 import type { TokenResponse } from "@queenstown/shared";
 import { type NextRequest, NextResponse } from "next/server";
 import { callBackend, clearSession, readSession, refreshTokens, relay, setSession } from "@/lib/auth/server";
-import { visitorAddress } from "@/lib/auth/signIn";
+import { visitorHeaders } from "@/lib/auth/signIn";
 
 /**
  * Deletes the signed-in account (DELETE /me, which Google Play asks of apps with sign up): the
@@ -12,7 +12,8 @@ import { visitorAddress } from "@/lib/auth/signIn";
 export async function POST(request: NextRequest): Promise<Response> {
   const session = readSession(request);
   const body = await request.text();
-  const visitor = visitorAddress(request);
+  // The backend limits tries per visitor, as for log in.
+  const visitor = visitorHeaders(request);
 
   let renewed: TokenResponse | null = null;
   let access = session.access;
@@ -30,11 +31,7 @@ export async function POST(request: NextRequest): Promise<Response> {
   }
 
   const send = (token: string) => {
-    const headers: Record<string, string> = { "Content-Type": "application/json", Authorization: `Bearer ${token}` };
-    if (visitor) {
-      // The backend limits tries per visitor, as for log in.
-      headers["X-Forwarded-For"] = visitor;
-    }
+    const headers = { "Content-Type": "application/json", Authorization: `Bearer ${token}`, ...visitor };
     return callBackend("/me", { method: "DELETE", headers, body });
   };
 
