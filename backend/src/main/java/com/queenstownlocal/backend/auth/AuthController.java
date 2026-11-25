@@ -20,22 +20,26 @@ public class AuthController {
 
 	private final PasswordResetService passwordReset;
 
-	public AuthController(AuthService authService, AuthRateLimiter rateLimiter, PasswordResetService passwordReset) {
+	private final ClientAddress clientAddress;
+
+	public AuthController(AuthService authService, AuthRateLimiter rateLimiter, PasswordResetService passwordReset,
+			ClientAddress clientAddress) {
 		this.authService = authService;
 		this.rateLimiter = rateLimiter;
 		this.passwordReset = passwordReset;
+		this.clientAddress = clientAddress;
 	}
 
 	@PostMapping("/signup")
 	@ResponseStatus(HttpStatus.CREATED)
 	TokenResponse signup(@Valid @RequestBody AuthRequests.Signup request, HttpServletRequest http) {
-		this.rateLimiter.acquireSignup(http.getRemoteAddr());
+		this.rateLimiter.acquireSignup(this.clientAddress.of(http));
 		return this.authService.signup(request);
 	}
 
 	@PostMapping("/login")
 	TokenResponse login(@Valid @RequestBody AuthRequests.Login request, HttpServletRequest http) {
-		this.rateLimiter.acquireLogin(http.getRemoteAddr(), request.email());
+		this.rateLimiter.acquireLogin(this.clientAddress.of(http), request.email());
 		return this.authService.login(request);
 	}
 
@@ -54,7 +58,7 @@ public class AuthController {
 	@PostMapping("/password-reset")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	void requestPasswordReset(@Valid @RequestBody AuthRequests.PasswordReset request, HttpServletRequest http) {
-		this.rateLimiter.acquirePasswordReset(http.getRemoteAddr(), request.email());
+		this.rateLimiter.acquirePasswordReset(this.clientAddress.of(http), request.email());
 		this.passwordReset.request(request.email());
 	}
 

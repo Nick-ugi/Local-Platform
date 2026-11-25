@@ -33,6 +33,10 @@ services:
       # Where the link in the email goes: the web app's address, the same as its SITE_URL.
       - key: WEB_URL
         sync: false
+      # Shared with the web app, which then passes each visitor's address for the limits on tries.
+      # Without it every web visitor is counted as the web server (Render's proxy adds its address).
+      - key: WEB_PROXY_SECRET
+        generateValue: true
 
   - type: web
     name: queenstown-web
@@ -52,6 +56,12 @@ services:
         sync: false
       - key: CONTACT_EMAIL
         sync: false
+      # The API's own WEB_PROXY_SECRET, so the API counts each visitor apart.
+      - key: WEB_PROXY_SECRET
+        fromService:
+          type: web
+          name: queenstown-api
+          envVarKey: WEB_PROXY_SECRET
       # The Mapbox public token. Render passes it to the Docker build as a build argument.
       - key: NEXT_PUBLIC_MAPBOX_TOKEN
         sync: false

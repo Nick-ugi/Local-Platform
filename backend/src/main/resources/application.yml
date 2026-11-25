@@ -30,6 +30,9 @@ app:
     from-name: Queenstown Local
   password-reset:
     ttl: 30m
+  # Shared with the web app, which then passes each visitor's address for the limits on tries
+  # (auth/ClientAddress). Empty: only the client address and trusted proxies count.
+  web-proxy-secret: ${WEB_PROXY_SECRET:}
 
 mybatis:
   mapper-locations: classpath:mapper/*.xml
