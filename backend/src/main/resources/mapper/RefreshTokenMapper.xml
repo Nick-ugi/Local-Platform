@@ -21,4 +21,8 @@
 		WHERE expires_at &lt; #{now} OR revoked_at &lt; #{revokedBefore}
 	</delete>
 
+	<update id="revokeAllOf">
+		UPDATE refresh_token SET revoked_at = #{now} WHERE user_id = #{userId} AND revoked_at IS NULL
+	</update>
+
 </mapper>

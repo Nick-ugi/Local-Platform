@@ -18,9 +18,12 @@ public class AuthController {
 
 	private final AuthRateLimiter rateLimiter;
 
-	public AuthController(AuthService authService, AuthRateLimiter rateLimiter) {
+	private final PasswordResetService passwordReset;
+
+	public AuthController(AuthService authService, AuthRateLimiter rateLimiter, PasswordResetService passwordReset) {
 		this.authService = authService;
 		this.rateLimiter = rateLimiter;
+		this.passwordReset = passwordReset;
 	}
 
 	@PostMapping("/signup")
@@ -45,6 +48,20 @@ public class AuthController {
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	void logout(@Valid @RequestBody AuthRequests.Refresh request) {
 		this.authService.logout(request.refreshToken());
+	}
+
+	/** Always 204, account or not (docs/06-api-specification.md, section 8). */
+	@PostMapping("/password-reset")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	void requestPasswordReset(@Valid @RequestBody AuthRequests.PasswordReset request, HttpServletRequest http) {
+		this.rateLimiter.acquirePasswordReset(http.getRemoteAddr(), request.email());
+		this.passwordReset.request(request.email());
+	}
+
+	@PostMapping("/password-reset/confirm")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	void confirmPasswordReset(@Valid @RequestBody AuthRequests.PasswordResetConfirm request) {
+		this.passwordReset.confirm(request.token(), request.password());
 	}
 
 }

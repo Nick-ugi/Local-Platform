@@ -8,6 +8,8 @@ public enum ErrorCode {
 	VALIDATION_FAILED(HttpStatus.BAD_REQUEST),
 	INVALID_CREDENTIALS(HttpStatus.UNAUTHORIZED),
 	INVALID_REFRESH_TOKEN(HttpStatus.UNAUTHORIZED),
+	/** A password reset link that is unknown, used or expired. */
+	INVALID_RESET_TOKEN(HttpStatus.BAD_REQUEST),
 	UNAUTHORIZED(HttpStatus.UNAUTHORIZED),
 	FORBIDDEN(HttpStatus.FORBIDDEN),
 	/** The password that confirms an account's deletion is wrong. Not 401: the session is still good. */

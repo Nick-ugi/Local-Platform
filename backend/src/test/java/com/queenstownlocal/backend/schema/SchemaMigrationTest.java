@@ -53,7 +53,8 @@ class SchemaMigrationTest {
 
 	@Test
 	void migrationRunsOnceAndIsRestartSafe() {
-		assertThat(flyway.info().applied()).hasSize(1);
+		// V1 the schema, V2 the password reset links.
+		assertThat(flyway.info().applied()).hasSize(2);
 		assertThat(flyway.migrate().migrationsExecuted).isZero();
 	}
 

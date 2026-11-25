@@ -20,6 +20,16 @@ app:
     secret: ${JWT_SECRET:development-only-secret-change-me-0123456789}
     access-token-ttl: 15m
     refresh-token-ttl: 30d
+  # Where links in emails go: the web app (SITE_URL on the web service).
+  web-url: ${WEB_URL:http://localhost:3001}
+  # Email (docs/plans/2026-11-25-week20-password-reset.md). Without BREVO_API_KEY nothing is sent:
+  # on a developer's machine the message is logged instead.
+  mail:
+    brevo-api-key: ${BREVO_API_KEY:}
+    from: ${MAIL_FROM:}
+    from-name: Queenstown Local
+  password-reset:
+    ttl: 30m
 
 mybatis:
   mapper-locations: classpath:mapper/*.xml
