@@ -43,6 +43,7 @@ App   ────────────────────────�
 | queenstown-admin | `VITE_MAPBOX_TOKEN` | 같은 Mapbox 토큰 |
 
 - `JWT_SECRET`은 Render가 만든다(`generateValue`). 바꾸면 모두 다시 로그인한다.
+- `WEB_PROXY_SECRET`도 Render가 API에 만들고 Web에 같은 값을 넣는다(`fromService`). Web이 넘긴 방문자 주소로 로그인 시도를 세게 하는 값이다.
 - 이름이 이미 쓰여 Render가 다른 주소(`queenstown-api-xxxx.onrender.com`)를 주면, `API_BASE_URL`과 `render.yaml`의 Admin `/api/*` 다시 쓰기 주소를 그 주소로 고친다.
 
 4. **Apply**. 처음 빌드는 10분쯤 걸린다. API가 `Live`가 되면 `https://queenstown-api.onrender.com/actuator/health`가 `UP`이다.
