@@ -6,7 +6,7 @@ import { PlaceImage } from "@/components/place/PlaceImage";
 const imageClass = "h-16 w-24 shrink-0 rounded-lg object-cover";
 
 /** An event in the list (m-events): picture, title, when it is on, where. */
-export function EventCard({ event }: { event: EventSummary }) {
+export function EventCard({ event, heading: Heading = "h2" }: { event: EventSummary; heading?: "h2" | "h3" }) {
   return (
     <Link
       href={`/events/${encodeURIComponent(event.slug)}`}
@@ -20,7 +20,7 @@ export function EventCard({ event }: { event: EventSummary }) {
         fallback={<KindPlaceholder look={categoryStyle("event")} className={imageClass} />}
       />
       <div className="min-w-0 flex-1">
-        <h2 className="font-bold">{event.title}</h2>
+        <Heading className="font-bold">{event.title}</Heading>
         <p className="text-sm text-neutral-600">{formatEventWhen(event.startsAt, event.endsAt)}</p>
         <p className="text-sm text-neutral-600">{event.venueName}</p>
       </div>

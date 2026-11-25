@@ -17,7 +17,7 @@ function at(pathname: string, search = "") {
 }
 
 function input() {
-  return screen.getByRole("searchbox", { name: "Search places" });
+  return screen.getByRole("searchbox", { name: "Search places, events and notices" });
 }
 
 beforeEach(() => {

@@ -52,5 +52,5 @@ test("has the search box", () => {
   renderWithMessages(<TopNav />);
 
   expect(screen.getByRole("search")).toHaveAttribute("action", "/search");
-  expect(screen.getByRole("searchbox", { name: "Search places" })).toBeInTheDocument();
+  expect(screen.getByRole("searchbox", { name: "Search places, events and notices" })).toBeInTheDocument();
 });

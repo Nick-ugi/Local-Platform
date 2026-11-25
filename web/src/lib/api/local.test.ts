@@ -31,6 +31,16 @@ test("asks for the notices of a type and a page", async () => {
   expect(apiGetMock.mock.calls.map((call) => call[0])).toEqual(["/notices?type=road-work", "/notices?page=3"]);
 });
 
+test("asks for the events and notices that match search words", async () => {
+  await getEvents({ q: "night market", size: 5 });
+  await getNotices({ q: "beach st", size: 5 });
+
+  expect(apiGetMock.mock.calls.map((call) => call[0])).toEqual([
+    "/events?q=night+market&size=5",
+    "/notices?q=beach+st&size=5",
+  ]);
+});
+
 test("an event or notice that is not there is null", async () => {
   apiGetMock.mockRejectedValue(new ApiError({ status: 404, code: "NOT_FOUND", detail: "x" }));
 

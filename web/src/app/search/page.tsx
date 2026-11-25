@@ -5,7 +5,9 @@ import { getTranslations } from "next-intl/server";
 import { BackLink } from "@/components/nav/BackLink";
 import { SearchBox } from "@/components/search/SearchBox";
 import { SearchResults } from "@/components/search/SearchResults";
+import { parsePage } from "@/lib/places/listUrl";
 import { loadPlaceList } from "@/lib/places/loadPlaceList";
+import { loadSearchMatches } from "@/lib/search/loadSearchMatches";
 
 type Props = { searchParams: Promise<{ q?: string | string[]; page?: string | string[] }> };
 
@@ -21,8 +23,14 @@ export default async function SearchPage({ searchParams }: Props) {
   const { q: keyword, page } = await searchParams;
   const q = normalizeQuery(keyword);
 
-  // Without a keyword there is nothing to ask the API for.
-  const list = q ? await loadPlaceList({ category: null, q }, page) : null;
+  // Without a keyword there is nothing to ask the API for. The events and notices that match sit
+  // above the places on the first page only; later pages go on through the places.
+  const [list, matches] = q
+    ? await Promise.all([
+        loadPlaceList({ category: null, q }, page),
+        parsePage(page) === 1 ? loadSearchMatches(q) : null,
+      ])
+    : [null, null];
   if (q && !list) {
     notFound();
   }
@@ -40,7 +48,7 @@ export default async function SearchPage({ searchParams }: Props) {
         {q ? t("titleFor", { q }) : t("title")}
       </h1>
       {list ? (
-        <SearchResults query={list.query} result={list.result} />
+        <SearchResults query={list.query} result={list.result} matches={matches} />
       ) : (
         <p className="px-4 py-10 text-center text-neutral-600 md:px-8">{t("hint")}</p>
       )}

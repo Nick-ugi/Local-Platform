@@ -5,7 +5,7 @@ import { NoticeBadges } from "./NoticeBadges";
 import { NoticePeriodText } from "./NoticePeriodText";
 
 /** A notice in the list (m-notices): type and Official first, then the title and the period. */
-export function NoticeCard({ notice }: { notice: NoticeSummary }) {
+export function NoticeCard({ notice, heading: Heading = "h2" }: { notice: NoticeSummary; heading?: "h2" | "h3" }) {
   return (
     <Link
       href={`/notices/${encodeURIComponent(notice.slug)}`}
@@ -13,7 +13,7 @@ export function NoticeCard({ notice }: { notice: NoticeSummary }) {
     >
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <NoticeBadges type={notice.type} isOfficial={notice.isOfficial} />
-        <h2 className="text-lg font-bold">{notice.title}</h2>
+        <Heading className="text-lg font-bold">{notice.title}</Heading>
         <p className="text-sm text-neutral-600">
           <NoticePeriodText startsAt={notice.startsAt} endsAt={notice.endsAt} />
         </p>
