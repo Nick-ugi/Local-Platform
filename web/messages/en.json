@@ -41,7 +41,9 @@
     "signup": "Sign up",
     "favorites": "Favorites",
     "privacy": "Privacy Policy",
-    "terms": "Terms of Use"
+    "terms": "Terms of Use",
+    "forgotPassword": "Forgot your password?",
+    "resetPassword": "Set a new password"
   },
   "State": {
     "loading": "Loading…",
@@ -200,10 +202,17 @@
     "wrongPassword": "That password is wrong.",
     "deleteFailed": "We couldn't delete your account. Please try again.",
     "forgotPassword": "Forgot your password?",
-    "forgotEmail": "Email us",
-    "forgotIssues": "Ask on GitHub Issues",
-    "forgotSubject": "Forgotten password",
-    "forgotBody": "The email address of my account: "
+    "forgotIntro": "Enter the email of your account. We'll email you a link to set a new password.",
+    "sendLink": "Send link",
+    "linkSent": "If an account uses {email}, we've emailed it a link. It works once, for 30 minutes. Check your spam folder if it doesn't arrive.",
+    "sendFailed": "We couldn't send the link. Please try again.",
+    "newPassword": "New password",
+    "setPassword": "Set new password",
+    "passwordSet": "Your password has been changed and you have been logged out everywhere. Log in with your new password.",
+    "badLink": "This link has expired or was already used.",
+    "askAgain": "Ask for a new link",
+    "noLink": "This page needs the link from the email.",
+    "resetFailed": "We couldn't change your password. Please try again."
   },
   "Favorites": {
     "save": "Save to favorites",
