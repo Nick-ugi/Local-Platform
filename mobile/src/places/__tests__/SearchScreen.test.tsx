@@ -1,4 +1,6 @@
-import type { PlaceSummary } from "@queenstown/shared";
+import type { EventSummary, NoticeSummary, PlaceSummary } from "@queenstown/shared";
+import { getEvents } from "@/api/events";
+import { getNotices } from "@/api/notices";
 import { act, fireEvent, screen } from "@testing-library/react-native";
 import { getPlaces } from "@/api/places";
 import { locate } from "@/geo/location";
@@ -7,6 +9,8 @@ import { clearRecentPlaces, loadRecentPlaces, rememberPlace } from "../recentPla
 import { SearchScreen } from "../SearchScreen";
 
 jest.mock("@/api/places", () => ({ getPlaces: jest.fn() }));
+jest.mock("@/api/events", () => ({ getEvents: jest.fn() }));
+jest.mock("@/api/notices", () => ({ getNotices: jest.fn() }));
 jest.mock("@/geo/location", () => ({ locate: jest.fn() }));
 
 const coffee: PlaceSummary = {
@@ -22,7 +26,35 @@ const coffee: PlaceSummary = {
   openingHours: null,
 };
 
-const handlers = { onSubmit: jest.fn(), onOpen: jest.fn(), onExplore: jest.fn(), onShowOnMap: jest.fn() };
+const market: EventSummary = {
+  slug: "remarkables-market",
+  title: "Remarkables Market",
+  startsAt: "2026-12-05T09:00:00+13:00",
+  endsAt: "2026-12-05T14:00:00+13:00",
+  venueName: "Remarkables Park",
+  imageUrl: null,
+  latitude: -45.023,
+  longitude: 168.747,
+};
+
+const closure: NoticeSummary = {
+  slug: "beach-street-closed",
+  title: "Beach Street closed",
+  type: "road-closure",
+  isOfficial: true,
+  startsAt: "2026-12-31T07:00:00+13:00",
+  endsAt: "2027-01-01T03:00:00+13:00",
+};
+
+const none = { items: [], page: 1, size: 5, total: 0 };
+
+const handlers = {
+  onSubmit: jest.fn(),
+  onOpen: jest.fn(),
+  onOpenPath: jest.fn(),
+  onExplore: jest.fn(),
+  onShowOnMap: jest.fn(),
+};
 
 async function openSearch(q: string) {
   await renderScreen(<SearchScreen q={q} {...handlers} />);
@@ -34,13 +66,17 @@ beforeEach(async () => {
   jest.mocked(locate).mockResolvedValue({ status: "denied" });
   jest.mocked(getPlaces).mockReset();
   jest.mocked(getPlaces).mockResolvedValue({ items: [coffee], page: 1, size: 20, total: 1 });
+  jest.mocked(getEvents).mockReset();
+  jest.mocked(getEvents).mockResolvedValue(none);
+  jest.mocked(getNotices).mockReset();
+  jest.mocked(getNotices).mockResolvedValue(none);
   Object.values(handlers).forEach((handler) => handler.mockReset());
 });
 
 test("before a search there is a hint and nothing is asked for", async () => {
   await openSearch("");
 
-  expect(screen.getByText("Search for a place by name or keyword.")).toBeOnTheScreen();
+  expect(screen.getByText("Search for places, events and notices by name or keyword.")).toBeOnTheScreen();
   expect(getPlaces).not.toHaveBeenCalled();
 });
 
@@ -88,7 +124,7 @@ test("without places seen lately there is only the hint", async () => {
 
 test("submitting sends the tidied words; blank words stay on the screen", async () => {
   await openSearch("");
-  const box = screen.getByLabelText("Search places");
+  const box = screen.getByLabelText("Search places, events and notices");
 
   await fireEvent.changeText(box, "   ");
   await fireEvent(box, "submitEditing");
@@ -106,8 +142,8 @@ test("the results say how many there are and open the place", async () => {
     { category: null, q: "coffee", position: null },
     { signal: expect.any(AbortSignal) },
   );
-  expect(screen.getByLabelText("Search places")).toHaveDisplayValue("coffee");
-  expect(screen.getByText("1 result")).toBeOnTheScreen();
+  expect(screen.getByLabelText("Search places, events and notices")).toHaveDisplayValue("coffee");
+  expect(screen.getByText("1 place")).toBeOnTheScreen();
 
   await fireEvent.press(screen.getByRole("link", { name: /Harbour Coffee/ }));
   expect(handlers.onOpen).toHaveBeenCalledWith(coffee);
@@ -125,7 +161,7 @@ test("no match says so and leads to Explore", async () => {
   jest.mocked(getPlaces).mockResolvedValue({ items: [], page: 1, size: 20, total: 0 });
   await openSearch("sushi");
 
-  expect(screen.getByText("No places match “sushi”.")).toBeOnTheScreen();
+  expect(screen.getByText("Nothing matches “sushi”.")).toBeOnTheScreen();
   await fireEvent.press(screen.getByRole("button", { name: "Go to Explore" }));
   expect(handlers.onExplore).toHaveBeenCalledTimes(1);
   expect(screen.queryByRole("button", { name: "Show on map" })).toBeNull();
@@ -136,5 +172,43 @@ test("the clear button empties the box", async () => {
 
   await fireEvent.press(screen.getByRole("button", { name: "Clear search" }));
 
-  expect(screen.getByLabelText("Search places")).toHaveDisplayValue("");
+  expect(screen.getByLabelText("Search places, events and notices")).toHaveDisplayValue("");
+});
+
+test("the events and notices that match come first, each opening its own screen", async () => {
+  jest.mocked(getEvents).mockResolvedValue({ items: [market], page: 1, size: 5, total: 1 });
+  jest.mocked(getNotices).mockResolvedValue({ items: [closure], page: 1, size: 5, total: 1 });
+  await openSearch("market");
+
+  expect(getEvents).toHaveBeenCalledWith({ q: "market", size: 5 }, { signal: expect.any(AbortSignal) });
+  expect(getNotices).toHaveBeenCalledWith({ q: "market", size: 5 }, { signal: expect.any(AbortSignal) });
+  expect(screen.getAllByRole("header").map((header) => header.props.children)).toEqual([
+    "Events",
+    "Notices",
+    "Places",
+  ]);
+
+  await fireEvent.press(screen.getByRole("link", { name: /Remarkables Market/ }));
+  expect(handlers.onOpenPath).toHaveBeenCalledWith("/events/remarkables-market");
+  await fireEvent.press(screen.getByRole("link", { name: /Beach Street closed/ }));
+  expect(handlers.onOpenPath).toHaveBeenCalledWith("/notices/beach-street-closed");
+  expect(screen.getByText("1 place")).toBeOnTheScreen();
+});
+
+test("with events but no places it says only that no places match", async () => {
+  jest.mocked(getPlaces).mockResolvedValue({ items: [], page: 1, size: 20, total: 0 });
+  jest.mocked(getEvents).mockResolvedValue({ items: [market], page: 1, size: 5, total: 8 });
+  await openSearch("market");
+
+  expect(screen.getByText("Showing 1 of 8.")).toBeOnTheScreen();
+  expect(screen.getByText("No places match “market”.")).toBeOnTheScreen();
+  expect(screen.queryByRole("button", { name: "Go to Explore" })).toBeNull();
+});
+
+test("when the events and notices cannot be loaded the places are still there", async () => {
+  jest.mocked(getEvents).mockRejectedValue(new Error("offline"));
+  await openSearch("coffee");
+
+  expect(screen.getByRole("link", { name: /Harbour Coffee/ })).toBeOnTheScreen();
+  expect(screen.queryByRole("header", { name: "Places" })).toBeNull();
 });

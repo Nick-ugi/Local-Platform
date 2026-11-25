@@ -7,6 +7,7 @@ import { Icon } from "@/ui/Icon";
 import { colors, TOUCH } from "@/ui/theme";
 import { PlaceList } from "./PlaceList";
 import { RecentlyViewed } from "./RecentlyViewed";
+import { matchCount, SearchMatches, useSearchMatches } from "./SearchMatches";
 
 type Props = {
   /** The search words the route names, already normalised, or "" before a search. */
@@ -15,6 +16,8 @@ type Props = {
   onSubmit: (q: string) => void;
   /** Opens a place: a result, or one seen lately. */
   onOpen: (place: { slug: string }) => void;
+  /** Opens an event or a notice that matches, by its path. */
+  onOpenPath: (path: string) => void;
   onExplore: () => void;
   /** Shows the results on the map (SEARCH-03). */
   onShowOnMap: (q: string) => void;
@@ -23,15 +26,17 @@ type Props = {
 };
 
 /**
- * Search (SEARCH-01 ~ SEARCH-02, wireframe m-search): a box to type in at the top, then how many
- * places match, "Show on map" (SEARCH-03) and the places, nearest first. When nothing matches it says
- * so and points to Explore. Before a search it shows the places seen lately.
+ * Search (SEARCH-01 ~ SEARCH-02, wireframe m-search): a box to type in at the top, then the events
+ * and notices that match, how many places match, "Show on map" (SEARCH-03) and the places, nearest
+ * first. When nothing matches it says so and points to Explore. Before a search it shows the places
+ * seen lately.
  */
-export function SearchScreen({ q, onSubmit, onOpen, onExplore, onShowOnMap, recentKey }: Props) {
+export function SearchScreen({ q, onSubmit, onOpen, onOpenPath, onExplore, onShowOnMap, recentKey }: Props) {
   const t = useTranslations("Search");
   const tState = useTranslations("State");
   const [value, setValue] = useState(q);
   const input = useRef<TextInputInstance>(null);
+  const matches = useSearchMatches(q);
 
   function submit() {
     const words = normalizeQuery(value);
@@ -79,6 +84,7 @@ export function SearchScreen({ q, onSubmit, onOpen, onExplore, onShowOnMap, rece
       ) : (
         <PlaceList
           query={{ category: null, q }}
+          header={<SearchMatches matches={matches} onOpen={onOpenPath} />}
           countText={(count) => t("count", { count })}
           countAction={
             <Pressable accessibilityRole="button" onPress={() => onShowOnMap(q)} style={styles.showOnMap}>
@@ -86,10 +92,14 @@ export function SearchScreen({ q, onSubmit, onOpen, onExplore, onShowOnMap, rece
             </Pressable>
           }
           empty={
-            <StateMessage
-              text={t("empty", { q })}
-              actions={[{ label: tState("goToExplore"), onPress: onExplore }]}
-            />
+            matchCount(matches) > 0 ? (
+              <StateMessage text={t("empty", { q })} />
+            ) : (
+              <StateMessage
+                text={t("nothing", { q })}
+                actions={[{ label: tState("goToExplore"), onPress: onExplore }]}
+              />
+            )
           }
           onOpen={onOpen}
         />

@@ -137,7 +137,7 @@ test("a list that takes over five seconds says the server is waking up", async (
 test("the search box opens Search", async () => {
   await openExplore({ status: "denied" });
 
-  await fireEvent.press(screen.getByRole("search", { name: "Search places" }));
+  await fireEvent.press(screen.getByRole("search", { name: "Search places, events and notices" }));
 
   expect(handlers.onSearch).toHaveBeenCalledTimes(1);
 });

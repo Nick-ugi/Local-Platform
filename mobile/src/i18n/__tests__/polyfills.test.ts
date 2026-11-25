@@ -16,8 +16,8 @@ test("plural messages format on an engine without Intl.PluralRules", () => {
     });
     const t = createTranslator({ locale: "en", messages, namespace: "Search" });
 
-    expect(t("count", { count: 1 })).toBe("1 result");
-    expect(t("count", { count: 12 })).toBe("12 results");
+    expect(t("count", { count: 1 })).toBe("1 place");
+    expect(t("count", { count: 12 })).toBe("12 places");
   } finally {
     intl.PluralRules = native;
   }

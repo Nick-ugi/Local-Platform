@@ -388,7 +388,7 @@ test("a chip that hides the selected marker closes its card; one that keeps it d
 test("the search box opens Search", async () => {
   await openMap({ status: "denied" });
 
-  await fireEvent.press(screen.getByRole("search", { name: "Search places" }));
+  await fireEvent.press(screen.getByRole("search", { name: "Search places, events and notices" }));
 
   expect(handlers.onSearch).toHaveBeenCalledTimes(1);
 });

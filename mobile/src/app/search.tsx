@@ -19,6 +19,7 @@ export default function SearchRoute() {
       q={words}
       onSubmit={(next) => router.setParams({ q: next })}
       onOpen={(place) => router.push(`/places/${encodeURIComponent(place.slug)}`)}
+      onOpenPath={(path) => router.push(path)}
       onExplore={() => router.navigate("/explore")}
       // A new "at" each time, so showing the same words again fits the map to them again.
       onShowOnMap={(shown) => router.navigate({ pathname: "/", params: { q: shown, at: String(Date.now()) } })}

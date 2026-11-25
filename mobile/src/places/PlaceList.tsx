@@ -20,7 +20,7 @@ type Props = {
   query: ListQuery;
   /** Above the list and scrolling with it, such as the chips. */
   header?: ReactNode;
-  /** "12 results", for a list that says how long it is. */
+  /** "12 places", for a list that says how long it is. */
   countText?: (total: number) => string;
   /** Beside the count, once there are places: such as "Show on map". */
   countAction?: ReactNode;

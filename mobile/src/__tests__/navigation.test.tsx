@@ -24,7 +24,7 @@ import { clearRecentPlaces, loadRecentPlaces } from "@/places/recentPlaces";
 // map's state does not change under the navigation being tested.
 jest.mock("@/geo/location", () => ({ locate: () => new Promise(() => {}) }));
 
-// Local lists no events and no notices.
+// Local lists no events and no notices, and none match a search.
 jest.mock("@/api/events", () => ({
   getEvent: jest.fn(async () => null),
   getEvents: jest.fn(async () => ({ items: [], page: 1, size: 20, total: 0 })),
@@ -240,25 +240,25 @@ test("signed in, More leads to Delete account", async () => {
 test("the search box on the Map leads to Search, and a search names its words", async () => {
   await renderRouter(routes, { initialUrl: "/" });
 
-  await fireEvent.press(screen.getByRole("search", { name: "Search places" }));
+  await fireEvent.press(screen.getByRole("search", { name: "Search places, events and notices" }));
   expect(screen).toHavePathname("/search");
 
-  await fireEvent.changeText(screen.getByLabelText("Search places"), "  harbour   coffee ");
-  await fireEvent(screen.getByLabelText("Search places"), "submitEditing");
+  await fireEvent.changeText(screen.getByLabelText("Search places, events and notices"), "  harbour   coffee ");
+  await fireEvent(screen.getByLabelText("Search places, events and notices"), "submitEditing");
 
   expect(screen).toHavePathname("/search");
   expect(screen).toHaveSearchParams({ q: "harbour coffee" });
-  expect(await screen.findByText("1 result")).toBeOnTheScreen();
+  expect(await screen.findByText("1 place")).toBeOnTheScreen();
 });
 
 test("Explore's search box leads to Search too", async () => {
   await renderRouter(routes, { initialUrl: "/explore" });
   await screen.findByText("Harbour Coffee");
 
-  await fireEvent.press(screen.getByRole("search", { name: "Search places" }));
+  await fireEvent.press(screen.getByRole("search", { name: "Search places, events and notices" }));
 
   expect(screen).toHavePathname("/search");
-  expect(screen.getByText("Search for a place by name or keyword.")).toBeOnTheScreen();
+  expect(screen.getByText("Search for places, events and notices by name or keyword.")).toBeOnTheScreen();
 });
 
 test("a place in Explore opens its detail, and View on map goes back to the Map with it", async () => {
