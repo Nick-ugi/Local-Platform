@@ -20,8 +20,9 @@ public class EventController {
 
 	@GetMapping
 	PageResponse<EventSummary> getEvents(@RequestParam(required = false) String when,
-			@RequestParam(required = false) Integer page, @RequestParam(required = false) Integer size) {
-		return this.eventService.findListedEvents(when, page, size);
+			@RequestParam(required = false) String q, @RequestParam(required = false) Integer page,
+			@RequestParam(required = false) Integer size) {
+		return this.eventService.findListedEvents(when, q, page, size);
 	}
 
 	@GetMapping("/{slug}")

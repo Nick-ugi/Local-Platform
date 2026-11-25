@@ -1,6 +1,5 @@
 package com.queenstownlocal.backend.place;
 
-import java.util.Arrays;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
@@ -9,6 +8,7 @@ import com.queenstownlocal.backend.common.error.ApiException;
 import com.queenstownlocal.backend.common.error.ErrorCode;
 import com.queenstownlocal.backend.common.page.PageResponse;
 import com.queenstownlocal.backend.common.page.Paging;
+import com.queenstownlocal.backend.common.search.SearchWords;
 import com.queenstownlocal.backend.common.validation.Ranges;
 
 @Service
@@ -21,9 +21,6 @@ public class PlaceService {
 	static final double CENTER_LATITUDE = -45.0312;
 
 	static final double CENTER_LONGITUDE = 168.6626;
-
-	/** The longest search text a request may carry. */
-	static final int MAX_QUERY_LENGTH = 100;
 
 	private final PlaceMapper placeMapper;
 
@@ -56,7 +53,7 @@ public class PlaceService {
 			Ranges.requireWithin("lat", lat, 90);
 			Ranges.requireWithin("lng", lng, 180);
 		}
-		List<String> patterns = searchPatterns(q);
+		List<String> patterns = SearchWords.patterns(q);
 		Paging paging = Paging.of(page, size);
 
 		long total = this.placeMapper.countPublicPlaces(category, patterns);
@@ -64,23 +61,6 @@ public class PlaceService {
 				hasPosition ? lat : CENTER_LATITUDE, hasPosition ? lng : CENTER_LONGITUDE, hasPosition, paging.size(),
 				paging.offset());
 		return new PageResponse<>(items, paging.page(), paging.size(), total);
-	}
-
-	/**
-	 * Turns the search text into one ILIKE pattern per word. The characters ILIKE reads as
-	 * wildcards are escaped, so they are searched for as text. No words means no search.
-	 */
-	private static List<String> searchPatterns(String q) {
-		String text = q == null ? "" : q.strip();
-		if (text.length() > MAX_QUERY_LENGTH) {
-			throw ApiException.invalid("q", "must be " + MAX_QUERY_LENGTH + " characters or fewer");
-		}
-		if (text.isEmpty()) {
-			return List.of();
-		}
-		return Arrays.stream(text.split("\\s+"))
-			.map(word -> "%" + word.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%")
-			.toList();
 	}
 
 }

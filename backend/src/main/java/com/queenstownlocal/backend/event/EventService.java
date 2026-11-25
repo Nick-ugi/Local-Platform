@@ -4,6 +4,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.List;
 
 import org.springframework.stereotype.Service;
 
@@ -11,6 +12,7 @@ import com.queenstownlocal.backend.common.error.ApiException;
 import com.queenstownlocal.backend.common.error.ErrorCode;
 import com.queenstownlocal.backend.common.page.PageResponse;
 import com.queenstownlocal.backend.common.page.Paging;
+import com.queenstownlocal.backend.common.search.SearchWords;
 import com.queenstownlocal.backend.common.time.NzDates;
 
 @Service
@@ -33,19 +35,21 @@ public class EventService {
 	/**
 	 * One page of the events that are on or still to come, earliest first (EVENT-01, EVENT-05).
 	 * {@code when} narrows them to the New Zealand day, week or month (EVENT-02); an event that
-	 * touches that span on any day is in it.
+	 * touches that span on any day is in it. {@code q} keeps those whose title, description, venue or
+	 * address has every word of it (SearchWords).
 	 */
-	public PageResponse<EventSummary> findListedEvents(String when, Integer page, Integer size) {
+	public PageResponse<EventSummary> findListedEvents(String when, String q, Integer page, Integer size) {
 		Instant now = this.clock.instant();
 		NzDates.Window window = window(when, now);
+		List<String> patterns = SearchWords.patterns(q);
 		Paging paging = Paging.of(page, size);
 
 		OffsetDateTime from = window == null ? null : utc(window.from());
 		OffsetDateTime to = window == null ? null : utc(window.to());
-		long total = this.eventMapper.countListed(utc(now), from, to);
+		long total = this.eventMapper.countListed(utc(now), from, to, patterns);
 		return new PageResponse<>(
-				this.eventMapper.findListed(utc(now), from, to, paging.size(), paging.offset()), paging.page(),
-				paging.size(), total);
+				this.eventMapper.findListed(utc(now), from, to, patterns, paging.size(), paging.offset()),
+				paging.page(), paging.size(), total);
 	}
 
 	private static NzDates.Window window(String when, Instant now) {

@@ -80,6 +80,25 @@ class NoticeApiTest {
 	}
 
 	@Test
+	void searchKeepsTheNoticesWithEveryWordInTheirText() throws Exception {
+		TestData.insertNotice(jdbc, "nye", "road-closure", "2026-10-15T07:00:00+13:00", null, LAT, LNG, "public");
+		TestData.insertNotice(jdbc, "gorge", "road-work", "2026-10-05T09:00:00+13:00", null, null, null, "public");
+		TestData.insertNotice(jdbc, "old", "road-closure", "2026-10-01T09:00:00+13:00", "2026-10-02T09:00:00+13:00",
+				LAT, LNG, "public");
+		jdbc.sql("update notice set title = 'Lakefront streets closed', location_name = 'Rees Street and Beach Street' "
+				+ "where slug in ('nye', 'old')").update();
+		jdbc.sql("update notice set title = 'Gorge Road works', summary = 'Stop/go on Gorge Road near Beach Street' "
+				+ "where slug = 'gorge'").update();
+
+		assertThat(slugs("/api/v1/notices?q={q}", "beach street")).containsExactly("nye", "gorge");
+		assertThat(slugs("/api/v1/notices?q=REES")).containsExactly("nye");
+		assertThat(slugs("/api/v1/notices?q=beach&type=road-work")).containsExactly("gorge");
+		mvc.perform(get("/api/v1/notices?q=" + "a".repeat(101)))
+			.andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.errors[0].field").value("q"));
+	}
+
+	@Test
 	void typeNarrowsTheList() throws Exception {
 		TestData.insertNotice(jdbc, "works", "road-work", "2026-10-05T09:00:00+13:00", null, LAT, LNG, "public");
 		TestData.insertNotice(jdbc, "closed", "road-closure", "2026-10-06T09:00:00+13:00", null, LAT, LNG, "public");
@@ -137,16 +156,16 @@ class NoticeApiTest {
 		mvc.perform(get("/api/v1/notices/nope")).andExpect(status().isNotFound());
 	}
 
-	private String body(String url) throws Exception {
-		return mvc.perform(get(url))
+	private String body(String url, Object... vars) throws Exception {
+		return mvc.perform(get(url, vars))
 			.andExpect(status().isOk())
 			.andReturn()
 			.getResponse()
 			.getContentAsString(StandardCharsets.UTF_8);
 	}
 
-	private List<String> slugs(String url) throws Exception {
-		return JsonPath.parse(body(url)).read("$.items[*].slug");
+	private List<String> slugs(String url, Object... vars) throws Exception {
+		return JsonPath.parse(body(url, vars)).read("$.items[*].slug");
 	}
 
 }

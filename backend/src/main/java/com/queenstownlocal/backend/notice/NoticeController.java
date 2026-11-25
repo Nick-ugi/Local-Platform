@@ -20,8 +20,9 @@ public class NoticeController {
 
 	@GetMapping
 	PageResponse<NoticeSummary> getNotices(@RequestParam(required = false) String type,
-			@RequestParam(required = false) Integer page, @RequestParam(required = false) Integer size) {
-		return this.noticeService.findListedNotices(type, page, size);
+			@RequestParam(required = false) String q, @RequestParam(required = false) Integer page,
+			@RequestParam(required = false) Integer size) {
+		return this.noticeService.findListedNotices(type, q, page, size);
 	}
 
 	@GetMapping("/{slug}")

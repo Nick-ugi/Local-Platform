@@ -151,6 +151,40 @@ class EventApiTest {
 	}
 
 	@Test
+	void searchKeepsTheEventsWithEveryWordInTheirTextAndNotTheEndedOnes() throws Exception {
+		TestData.insertEvent(jdbc, "saturday-market", "2026-10-17T09:00:00+13:00", null, "public");
+		TestData.insertEvent(jdbc, "twilight", "2026-10-20T16:00:00+13:00", null, "public");
+		TestData.insertEvent(jdbc, "gin-tasting", "2026-10-21T13:00:00+13:00", null, "public");
+		TestData.insertEvent(jdbc, "last-market", "2026-10-13T09:00:00+13:00", "2026-10-13T14:00:00+13:00", "public");
+		jdbc.sql("update event set title = 'Remarkables Market' where slug in ('saturday-market', 'last-market')").update();
+		jdbc.sql("update event set title = 'Twilight', description = 'An evening MARKET before Christmas', "
+				+ "venue_name = 'Remarkables Park' where slug = 'twilight'").update();
+		jdbc.sql("update event set title = 'Gin Fest', address = '2 Buckingham Street, Arrowtown' "
+				+ "where slug = 'gin-tasting'").update();
+
+		assertThat(slugs("/api/v1/events?q=market")).containsExactly("saturday-market", "twilight");
+		assertThat(slugs("/api/v1/events?q={q}", "remarkables market")).containsExactly("saturday-market", "twilight");
+		assertThat(slugs("/api/v1/events?q={q}", " buckingham ")).containsExactly("gin-tasting");
+		// The twilight market is next week.
+		assertThat(slugs("/api/v1/events?q=market&when=week")).containsExactly("saturday-market");
+		mvc.perform(get("/api/v1/events?q=market")).andExpect(jsonPath("$.total").value(2));
+	}
+
+	@Test
+	void searchTakesWildcardsAsTextAndRefusesLongText() throws Exception {
+		TestData.insertEvent(jdbc, "plain", "2026-10-17T09:00:00+13:00", null, "public");
+		TestData.insertEvent(jdbc, "discount", "2026-10-18T09:00:00+13:00", null, "public");
+		jdbc.sql("update event set title = '50% off day' where slug = 'discount'").update();
+
+		assertThat(slugs("/api/v1/events?q={q}", "%")).containsExactly("discount");
+		assertThat(slugs("/api/v1/events?q=_")).isEmpty();
+		mvc.perform(get("/api/v1/events?q=" + "a".repeat(101)))
+			.andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
+			.andExpect(jsonPath("$.errors[0].field").value("q"));
+	}
+
+	@Test
 	void unknownWhenIsRejected() throws Exception {
 		mvc.perform(get("/api/v1/events?when=year"))
 			.andExpect(status().isBadRequest())
@@ -187,16 +221,16 @@ class EventApiTest {
 			.andExpect(jsonPath("$.code").value("NOT_FOUND"));
 	}
 
-	private String body(String url) throws Exception {
-		return mvc.perform(get(url))
+	private String body(String url, Object... vars) throws Exception {
+		return mvc.perform(get(url, vars))
 			.andExpect(status().isOk())
 			.andReturn()
 			.getResponse()
 			.getContentAsString(StandardCharsets.UTF_8);
 	}
 
-	private List<String> slugs(String url) throws Exception {
-		return JsonPath.parse(body(url)).read("$.items[*].slug");
+	private List<String> slugs(String url, Object... vars) throws Exception {
+		return JsonPath.parse(body(url, vars)).read("$.items[*].slug");
 	}
 
 }
