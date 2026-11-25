@@ -24,6 +24,15 @@ services:
         sync: false
       - key: SPRING_DATASOURCE_PASSWORD
         sync: false
+      # Password reset emails (Brevo). Without BREVO_API_KEY no email is sent and the server warns.
+      - key: BREVO_API_KEY
+        sync: false
+      # The sender address verified in Brevo.
+      - key: MAIL_FROM
+        sync: false
+      # Where the link in the email goes: the web app's address, the same as its SITE_URL.
+      - key: WEB_URL
+        sync: false
 
   - type: web
     name: queenstown-web

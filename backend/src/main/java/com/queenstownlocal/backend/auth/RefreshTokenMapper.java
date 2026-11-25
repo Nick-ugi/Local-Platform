@@ -22,4 +22,7 @@ public interface RefreshTokenMapper {
 	/** Deletes the tokens that expired before {@code now} or were revoked before {@code revokedBefore}. */
 	int deleteUnusable(@Param("now") OffsetDateTime now, @Param("revokedBefore") OffsetDateTime revokedBefore);
 
+	/** Revokes every token of the account that is still usable: signs it out everywhere. */
+	void revokeAllOf(@Param("userId") long userId, @Param("now") OffsetDateTime now);
+
 }

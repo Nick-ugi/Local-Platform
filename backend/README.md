@@ -71,8 +71,10 @@ JWT_SECRET="$(openssl rand -base64 48)" ./gradlew bootRun
 - Access Token은 15분, Refresh Token은 30일이다. Refresh Token은 DB에 SHA-256 해시로만 두고, 재발급할 때마다 바뀌며 이전 것은 무효가 된다.
 - 매일 03:30(서버 시각)에 쓸 수 없는 Refresh Token을 지운다(`RefreshTokenCleanup`): 만료된 것과, 무효가 된 지 하루가 지난 것. 재발급마다 한 줄씩 늘기 때문이다.
 - 비밀번호는 BCrypt로 저장한다.
+- 비밀번호를 잊으면 `POST /api/v1/auth/password-reset`이 Web의 `/reset-password?token=...` 링크를 메일로 보낸다. 토큰은 30분 동안 한 번 쓸 수 있고 DB에는 SHA-256 해시만 둔다(`password_reset_token`). 새 비밀번호를 정하면 그 계정의 모든 Refresh Token이 무효가 된다. 계정이 없어도 같은 204이고, 메일은 응답과 따로(`mailExecutor`) 보낸다.
+- 메일은 Brevo의 HTTP API로 보낸다(Render 무료 서버는 SMTP 포트를 막는다). `BREVO_API_KEY`가 없으면 보내지 않고 로그에 남긴다. 개발에서는 링크까지, 운영 프로필에서는 "메일 설정 없음" 경고만.
 - Admin 계정은 가입한 계정의 `role`을 SQL로 바꿔 만든다([admin/README.md](../admin/README.md)).
-- 로그인과 가입은 10분에 20번까지다. 로그인은 주소와 이메일마다(웹 서버처럼 여러 방문자가 한 주소로 와도 서로 막지 않게), 가입은 주소마다 센다. Web은 앞단 프록시가 붙인 방문자 주소(`X-Forwarded-For`의 마지막 값)를 Backend에 넘긴다. 넘으면 429 `TOO_MANY_REQUESTS`와 `Retry-After`(초). 횟수는 서버의 메모리에 있어서 서버를 다시 켜면 처음부터 센다.
+- 로그인과 가입, 재설정 요청은 10분에 20번까지다. 로그인과 재설정 요청은 주소와 이메일마다(웹 서버처럼 여러 방문자가 한 주소로 와도 서로 막지 않게), 가입은 주소마다 센다. Web은 앞단 프록시가 붙인 방문자 주소(`X-Forwarded-For`의 마지막 값)를 Backend에 넘긴다. 넘으면 429 `TOO_MANY_REQUESTS`와 `Retry-After`(초). 횟수는 서버의 메모리에 있어서 서버를 다시 켜면 처음부터 센다.
 
 ## 운영 (Docker 이미지)
 
@@ -93,6 +95,9 @@ docker run -p 8080:8080 \
 | `SPRING_DATASOURCE_URL` | JDBC 주소. Neon처럼 SSL이 필요한 DB는 끝에 `?sslmode=require`. |
 | `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD` | DB 계정 |
 | `PORT` | 서버 포트. 없으면 8080. Render는 스스로 넣는다. |
+| `BREVO_API_KEY` | 비밀번호 재설정 메일을 보내는 Brevo API 키. 없으면 메일을 보내지 않고 경고를 남긴다. |
+| `MAIL_FROM` | 발신 주소. Brevo에서 인증한 주소. |
+| `WEB_URL` | 메일의 링크가 가는 Web 주소(`https://...`). 없으면 `http://localhost:3001`. |
 
 - 운영 프로필은 앞의 프록시(Caddy, Render)가 붙인 `X-Forwarded-For`, `X-Forwarded-Proto`를 믿는다. 믿는 프록시는 사설 대역과 loopback 주소뿐이라, 방문자가 헤더로 주소를 바꿀 수 없다.
 - 컨테이너는 root가 아닌 사용자로 돌고, 힙은 컨테이너 메모리의 75%다.

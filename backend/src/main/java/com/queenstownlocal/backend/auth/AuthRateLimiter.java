@@ -80,6 +80,14 @@ public class AuthRateLimiter {
 		acquire("login|" + clientAddress + "|" + email.strip().toLowerCase(Locale.ROOT), clientAddress);
 	}
 
+	/**
+	 * Counts one request for a password reset link from the address for the email, or refuses it, so
+	 * nobody can fill an inbox with links.
+	 */
+	public void acquirePasswordReset(String clientAddress, String email) {
+		acquire("reset|" + clientAddress + "|" + email.strip().toLowerCase(Locale.ROOT), clientAddress);
+	}
+
 	/** Counts one try to delete the account from the address, or refuses it. */
 	public void acquireAccountDeletion(String clientAddress, long userId) {
 		acquire("delete|" + clientAddress + "|" + userId, clientAddress);

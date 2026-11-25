@@ -29,6 +29,9 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/queenstown
       SPRING_DATASOURCE_USERNAME: queenstown
       SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
+      BREVO_API_KEY: ${BREVO_API_KEY:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+      WEB_URL: https://${WEB_HOST:?Set WEB_HOST in deploy/.env}
     depends_on:
       db:
         condition: service_healthy

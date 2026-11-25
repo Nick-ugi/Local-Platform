@@ -73,3 +73,13 @@ export function saveFavorite(slug: string): Promise<void> {
 export function removeFavorite(slug: string): Promise<void> {
   return requestJson(`/api/v1/me/favorites/${encodeURIComponent(slug)}`, { method: "DELETE" });
 }
+
+/** Emails a link to set a new password, if the email has an account. Resolves the same either way. */
+export async function requestPasswordReset(email: string): Promise<void> {
+  await post("/api/auth/password-reset", { email });
+}
+
+/** Sets the new password with the token from the link. Rejects with INVALID_RESET_TOKEN for a bad link. */
+export async function confirmPasswordReset(token: string, password: string): Promise<void> {
+  await post("/api/auth/password-reset/confirm", { token, password });
+}

@@ -21,6 +21,10 @@
 		WHERE id = #{id}
 	</select>
 
+	<update id="updatePassword">
+		UPDATE app_user SET password_hash = #{passwordHash}, updated_at = now() WHERE id = #{id}
+	</update>
+
 	<delete id="delete">
 		DELETE FROM app_user WHERE id = #{id}
 	</delete>

@@ -29,6 +29,15 @@ public final class AuthRequests {
 	public record DeleteAccount(@NotBlank String password) {
 	}
 
+	/** POST /auth/password-reset: where to send the link. */
+	public record PasswordReset(@NotBlank @Email @Size(max = 255) String email) {
+	}
+
+	/** POST /auth/password-reset/confirm: the token from the link and the new password, as at sign up. */
+	public record PasswordResetConfirm(@NotBlank @Size(max = 100) String token,
+			@NotBlank @Size(min = 8, max = 72) String password) {
+	}
+
 	/** POST /auth/refresh and POST /auth/logout. */
 	public record Refresh(@NotBlank String refreshToken) {
 	}

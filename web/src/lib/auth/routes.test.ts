@@ -4,6 +4,8 @@ import { afterEach, expect, test, vi } from "vitest";
 import { POST as login } from "@/app/api/auth/login/route";
 import { POST as deleteAccount } from "@/app/api/auth/delete-account/route";
 import { POST as logout } from "@/app/api/auth/logout/route";
+import { POST as confirmReset } from "@/app/api/auth/password-reset/confirm/route";
+import { POST as requestReset } from "@/app/api/auth/password-reset/route";
 import { DELETE as removeFavorite, GET as getMe } from "@/app/api/v1/me/[[...path]]/route";
 import { loginPath, safeNext } from "./next";
 
@@ -282,4 +284,38 @@ test("after login the visitor goes back only to a path on this site", () => {
   expect(safeNext("https://evil.example")).toBe("/");
   expect(safeNext(null)).toBe("/");
   expect(loginPath("/places/a?favorite=1")).toBe("/login?next=%2Fplaces%2Fa%3Ffavorite%3D1");
+});
+
+test("asking for a reset link goes to the backend with the visitor's address, and its 204 comes back", async () => {
+  const calls = backend(() => new Response(null, { status: 204 }));
+
+  const response = await requestReset(
+    new NextRequest("http://localhost:3001/api/auth/password-reset", {
+      method: "POST",
+      body: '{"email":"kiri@example.com"}',
+      headers: { "X-Forwarded-For": "203.0.113.9" },
+    }),
+  );
+
+  expect(response.status).toBe(204);
+  expect(calls[0]).toMatchObject({
+    url: "http://localhost:8080/api/v1/auth/password-reset",
+    method: "POST",
+    body: '{"email":"kiri@example.com"}',
+    forwardedFor: "203.0.113.9",
+  });
+  expect(response.headers.getSetCookie()).toEqual([]);
+});
+
+test("a bad reset link's refusal comes back as it is", async () => {
+  backend(() =>
+    Response.json({ code: "INVALID_RESET_TOKEN", detail: "x", status: 400 }, { status: 400, headers: { "Content-Type": "application/problem+json" } }),
+  );
+
+  const response = await confirmReset(
+    request("/api/auth/password-reset/confirm", { method: "POST", body: '{"token":"old","password":"new password"}' }),
+  );
+
+  expect(response.status).toBe(400);
+  expect(await response.json()).toMatchObject({ code: "INVALID_RESET_TOKEN" });
 });

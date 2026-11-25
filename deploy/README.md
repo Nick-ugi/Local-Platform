@@ -37,6 +37,7 @@ docker compose -f deploy/compose.yaml --env-file deploy/.env ps
 | `DB_PASSWORD`, `JWT_SECRET` | `openssl rand -base64 48`로 만든다. 바꾸지 않는다(JWT_SECRET을 바꾸면 모두 다시 로그인한다) |
 | `MAPBOX_TOKEN` | Mapbox 공개 토큰. Mapbox 계정에서 허용 URL을 Web과 Admin 주소로 제한한다 |
 | `CONTACT_EMAIL` | Privacy Policy, Terms, Suggest an edit의 연락처(선택) |
+| `BREVO_API_KEY`, `MAIL_FROM` | 비밀번호 재설정 메일을 보내는 Brevo API 키와 인증한 발신 주소(선택. 없으면 메일이 가지 않는다). 링크는 `https://WEB_HOST`로 간다 |
 
 ## 3. 첫 데이터와 Admin 계정
 

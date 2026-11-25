@@ -97,13 +97,14 @@ App은 토큰을 기기의 보안 저장소에 둔다. Web은 브라우저의 Ja
 | VALIDATION_FAILED | 400 | 입력값이 규칙에 맞지 않는다. |
 | INVALID_CREDENTIALS | 401 | 이메일 또는 비밀번호가 틀렸다. 어느 쪽이 틀렸는지는 알려주지 않는다. |
 | INVALID_REFRESH_TOKEN | 401 | Refresh Token이 없거나 만료되었거나 무효다. |
+| INVALID_RESET_TOKEN | 400 | 비밀번호 재설정 링크가 없거나, 30분이 지났거나, 이미 썼거나, 더 새 링크가 나왔다. |
 | UNAUTHORIZED | 401 | 로그인이 필요하다. |
 | FORBIDDEN | 403 | 권한이 없다. |
 | WRONG_PASSWORD | 403 | 계정 삭제를 확인하는 비밀번호가 틀렸다. 세션은 그대로이므로 401이 아니다. |
 | NOT_FOUND | 404 | 대상이 없거나 `private`이다. 없는 경로도 여기에 해당한다. |
 | METHOD_NOT_ALLOWED | 405 | 지원하지 않는 Method다. |
 | EMAIL_ALREADY_USED | 409 | 이미 가입한 이메일이다. |
-| TOO_MANY_REQUESTS | 429 | 로그인이나 가입, 계정 삭제 시도가 너무 많다. 10분에 20번까지이고, 로그인은 주소와 이메일마다, 가입은 주소마다, 계정 삭제는 주소와 계정마다 센다. `Retry-After`(초) 뒤에 다시 시도한다. |
+| TOO_MANY_REQUESTS | 429 | 로그인이나 가입, 계정 삭제, 비밀번호 재설정 요청이 너무 많다. 10분에 20번까지이고, 로그인과 재설정 요청은 주소와 이메일마다, 가입은 주소마다, 계정 삭제는 주소와 계정마다 센다. `Retry-After`(초) 뒤에 다시 시도한다. |
 | INTERNAL_ERROR | 500 | 서버 오류. `detail`에 내부 메시지를 담지 않는다. |
 
 표에 없는 오류도 같은 형식으로 응답한다. `code`는 4xx이면 `VALIDATION_FAILED`, 5xx이면 `INTERNAL_ERROR`다.
@@ -134,6 +135,8 @@ App은 토큰을 기기의 보안 저장소에 둔다. Web은 브라우저의 Ja
 | POST | `/auth/login` | 로그인 | 없음 | USER-02, ADMIN-01 |
 | POST | `/auth/refresh` | 토큰 재발급 | 없음 | USER-02 |
 | POST | `/auth/logout` | 로그아웃 | 없음 | USER-02 |
+| POST | `/auth/password-reset` | 비밀번호 재설정 링크를 메일로 | 없음 | USER-02 |
+| POST | `/auth/password-reset/confirm` | 링크의 토큰으로 새 비밀번호 | 없음 | USER-02 |
 | GET | `/me` | 내 계정 | 로그인 | USER-02 |
 | DELETE | `/me` | 계정 삭제 | 로그인 | Google Play 요구 |
 | GET | `/me/favorites` | Favorite 목록 | 로그인 | FAV-02 |
@@ -598,6 +601,31 @@ Web의 Next.js 서버가 `sitemap.xml`을 만들 때 호출한다. Place는 `pub
 | 상태 | 경우 |
 |---|---|
 | 204 | 보낸 Refresh Token을 무효로 만든다. 이미 무효여도 204다. |
+
+### POST /auth/password-reset
+
+비밀번호를 잊은 방문자에게 재설정 링크(`<WEB_URL>/reset-password?token=...`)를 메일로 보낸다. 링크는 30분 동안 한 번 쓸 수 있고, 새 링크를 받으면 전에 받은 링크는 쓸 수 없다. 어떤 이메일이 가입했는지 알려 주지 않도록, 계정이 없어도 같은 204이고 메일은 응답과 따로 보낸다.
+
+```json
+{ "email": "name@example.com" }
+```
+
+| 상태 | 경우 |
+|---|---|
+| 204 | 요청을 받았다. 계정이 있으면 메일이 간다. |
+| 400 | 이메일 형식이 아니다(`VALIDATION_FAILED`). |
+| 429 | 요청이 너무 많다(`TOO_MANY_REQUESTS`). |
+
+### POST /auth/password-reset/confirm
+
+```json
+{ "token": "메일 링크의 token", "password": "new horse battery" }
+```
+
+| 상태 | 경우 |
+|---|---|
+| 204 | 새 비밀번호로 바꿨다. 그 계정의 다른 재설정 링크와 모든 Refresh Token이 무효가 되어, 모든 기기에서 다시 로그인한다. |
+| 400 | 토큰을 쓸 수 없다(`INVALID_RESET_TOKEN`), 또는 비밀번호가 8~72자가 아니다(`VALIDATION_FAILED`). |
 
 ### GET /me
 
