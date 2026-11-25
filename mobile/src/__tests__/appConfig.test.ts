@@ -1,8 +1,8 @@
-import type { ExpoConfig } from "expo/config";
+import type { ExportedConfig } from "expo/config-plugins";
 import appConfig from "../../app.config";
 
-/** The app's configuration as Expo reads it. */
-function configFor(): ExpoConfig {
+/** The app's configuration as Expo reads it, with the mods its config plugins add. */
+function configFor(): ExportedConfig {
   return appConfig({ config: {} } as never);
 }
 
@@ -15,6 +15,27 @@ test("Android asks only for location and the network: the other permissions the 
     // expo-secure-store's biometric library brings these; the app never asks for a fingerprint.
     "android.permission.USE_BIOMETRIC",
     "android.permission.USE_FINGERPRINT",
+  ]);
+});
+
+test("Android's C++ builds keep their object paths short enough for Windows (Expo SDK 58 sets 1024)", async () => {
+  const config = configFor();
+  const gradleProperties = config.mods?.android?.gradleProperties;
+  expect(gradleProperties).toBeDefined();
+
+  // What prebuild hands the mod: android/gradle.properties as a list.
+  const result = await gradleProperties!({
+    ...config,
+    modResults: [
+      { type: "property", key: "hermesEnabled", value: "true" },
+      { type: "property", key: "expo.android.cmakeObjectPathMax", value: "1024" },
+    ],
+    modRequest: { platform: "android", modName: "gradleProperties", projectRoot: ".", platformProjectRoot: "android", introspect: false },
+  } as never);
+
+  expect(result.modResults).toEqual([
+    { type: "property", key: "hermesEnabled", value: "true" },
+    { type: "property", key: "expo.android.cmakeObjectPathMax", value: "255" },
   ]);
 });
 
