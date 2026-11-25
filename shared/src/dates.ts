@@ -24,6 +24,9 @@ interface LocalTime {
   dayKey: string
 }
 
+/** How local() writes midnight. */
+const MIDNIGHT = '12:00 am'
+
 function local(iso: string): LocalTime {
   const parts: Record<string, string> = {}
   for (const part of PARTS.formatToParts(new Date(iso))) {
@@ -61,6 +64,9 @@ function dayRange(start: LocalTime, end: LocalTime, withYear: boolean): string {
 /**
  * When an event is on: "Fri 9 Oct · 5:00 pm - 9:00 pm" for one day, "Sat 17 Oct · 8:00 am"
  * without an end, "23 Oct - 25 Oct" over several days. A detail page passes `year` to add it.
+ *
+ * An event whose official page gives only the day runs from midnight to midnight
+ * (backend/seed/README.md), and shows the day alone: "Sun 7 Feb".
  */
 export function formatEventWhen(startsAt: string, endsAt: string | null, options: { year?: boolean } = {}): string {
   const withYear = options.year ?? false
@@ -72,7 +78,8 @@ export function formatEventWhen(startsAt: string, endsAt: string | null, options
   }
   const lastDay = endDay(endsAt)
   if (lastDay.dayKey === start.dayKey) {
-    return `${day} · ${start.time} - ${local(endsAt).time}`
+    const allDay = start.time === MIDNIGHT && local(endsAt).time === MIDNIGHT
+    return allDay ? day : `${day} · ${start.time} - ${local(endsAt).time}`
   }
   return dayRange(start, lastDay, withYear)
 }
