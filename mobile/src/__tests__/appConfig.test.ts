@@ -6,12 +6,15 @@ function configFor(): ExpoConfig {
   return appConfig({ config: {} } as never);
 }
 
-test("Android asks only for location and the network: the template's other permissions are blocked", () => {
+test("Android asks only for location and the network: the other permissions the template and libraries bring are blocked", () => {
   expect(configFor().android?.blockedPermissions).toEqual([
     "android.permission.READ_EXTERNAL_STORAGE",
     "android.permission.WRITE_EXTERNAL_STORAGE",
     "android.permission.SYSTEM_ALERT_WINDOW",
     "android.permission.VIBRATE",
+    // expo-secure-store's biometric library brings these; the app never asks for a fingerprint.
+    "android.permission.USE_BIOMETRIC",
+    "android.permission.USE_FINGERPRINT",
   ]);
 });
 
