@@ -33,6 +33,9 @@ App   ────────────────────────�
 |---|---|---|
 | queenstown-api | `SPRING_DATASOURCE_URL` | `jdbc:postgresql://<host>/<database>?sslmode=require` (1-3의 host와 database) |
 | | `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD` | 1-3의 user와 password |
+| | `BREVO_API_KEY` | Brevo → SMTP & API → API Keys에서 만든 키(비워도 뜬다. 비우면 비밀번호 재설정 메일이 가지 않는다) |
+| | `MAIL_FROM` | Brevo → Senders에서 인증한 발신 주소 |
+| | `WEB_URL` | `https://queenstown-web.onrender.com` (재설정 메일의 링크) |
 | queenstown-web | `API_BASE_URL` | `https://queenstown-api.onrender.com` |
 | | `SITE_URL` | `https://queenstown-web.onrender.com` |
 | | `NEXT_PUBLIC_MAPBOX_TOKEN` | Mapbox 공개 토큰(`pk.`) |

@@ -878,6 +878,7 @@ Citizen / Resident / Tourist
 - [x] 18주차 Expo SDK 58 (React Native 0.88 · React 19.3으로 Web과 같은 React, 앱 테스트를 React Native Testing Library 14 · Jest 30으로, release 빌드의 R8 코드 축소, Windows에서 C++ 라이브러리 빌드 경로 보완, 새 개발 빌드와 release 빌드를 Android 에뮬레이터에서 확인) — expo-router의 high 권고 3건을 고쳤다. 남은 moderate 권고는 Jest 30의 glob과 Expo 빌드 도구의 minimatch로, 아직 고친 버전이 없고 앱에는 실리지 않는다
 
 - [x] 19주차 CI (GitHub Actions: Backend 테스트, Seed 스크립트 테스트, 워크스페이스별 Lint · 타입 검사 · 테스트 · 빌드), 12~18주차 코드 리뷰에서 찾은 문제 수정
+- [x] 20주차 비밀번호 재설정 (이메일로 30분짜리 한 번 쓰는 링크, Brevo HTTP API로 메일, Web의 `/forgot-password` · `/reset-password`, App의 "Forgot your password?"가 Web을 연다, 새 비밀번호를 정하면 모든 기기 로그아웃) — 운영에서 메일을 보내려면 Brevo 키와 발신 주소를 넣는다
 
 ### Next
 
