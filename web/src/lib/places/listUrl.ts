@@ -1,4 +1,4 @@
-import type { Category } from "@queenstown/shared";
+import type { Category, SearchType } from "@queenstown/shared";
 
 // A list of places is described by its URL: the category in the path (/explore/cafe), the search
 // words in ?q= and the page in ?page= (docs/02-information-architecture.md, section 3). The
@@ -48,7 +48,10 @@ export function withPage(path: string, page: number): string {
   return `${path}${path.includes("?") ? "&" : "?"}page=${page}`;
 }
 
-/** The Search screen for some search words. */
-export function searchPath(q: string): string {
-  return `/search?${new URLSearchParams({ q })}`;
+/**
+ * The Search screen for some search words. With a tab it opens on that tab (SEARCH-04); without one
+ * it opens on the first tab with results.
+ */
+export function searchPath(q: string, type?: SearchType | null): string {
+  return `/search?${new URLSearchParams(type ? { q, type } : { q })}`;
 }

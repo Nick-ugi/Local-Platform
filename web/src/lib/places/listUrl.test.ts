@@ -52,4 +52,6 @@ test("searchPath carries the query as one escaped parameter", () => {
   expect(searchPath("pizza")).toBe("/search?q=pizza");
   expect(searchPath("pizza & co")).toBe("/search?q=pizza+%26+co");
   expect(searchPath("100% pure")).toBe("/search?q=100%25+pure");
+  expect(searchPath("pizza", "event")).toBe("/search?q=pizza&type=event");
+  expect(searchPath("pizza", null)).toBe("/search?q=pizza");
 });
