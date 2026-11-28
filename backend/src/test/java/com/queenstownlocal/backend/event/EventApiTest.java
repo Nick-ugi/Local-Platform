@@ -18,6 +18,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.jayway.jsonpath.JsonPath;
@@ -187,6 +188,44 @@ class EventApiTest {
 			.andExpect(jsonPath("$.code").value("NOT_FOUND"));
 	}
 
+	@Test
+	void searchMatchesTitleDescriptionVenueAndAddressIgnoringCase() throws Exception {
+		TestData.insertEvent(jdbc, "night-market", "2026-10-16T17:00:00+13:00", null, "public");
+		TestData.insertEvent(jdbc, "jazz", "2026-10-17T19:00:00+13:00", null, "public");
+		TestData.insertEvent(jdbc, "ride", "2026-10-18T09:00:00+13:00", null, "public");
+		jdbc.sql("update event set title = 'Night Market', description = 'Street food stalls' where slug = 'night-market'")
+			.update();
+		jdbc.sql("update event set title = 'Jazz on the Lake', venue_name = 'Pavilion' where slug = 'jazz'").update();
+		jdbc.sql("update event set title = 'Bike Day', address = '1 Frankton Road' where slug = 'ride'").update();
+
+		assertThat(slugs("/api/v1/events?q=MARKET")).containsExactly("night-market");
+		assertThat(slugs("/api/v1/events?q=food")).containsExactly("night-market");
+		assertThat(slugs("/api/v1/events?q=pavilion")).containsExactly("jazz");
+		assertThat(slugs("/api/v1/events?q=frankton")).containsExactly("ride");
+	}
+
+	@Test
+	void searchNeedsEveryWordAndKeepsTheOtherRules() throws Exception {
+		TestData.insertEvent(jdbc, "market-now", "2026-10-16T17:00:00+13:00", null, "public");
+		TestData.insertEvent(jdbc, "market-over", "2026-10-13T17:00:00+13:00", "2026-10-13T21:00:00+13:00", "public");
+		TestData.insertEvent(jdbc, "market-hidden", "2026-10-16T17:00:00+13:00", null, "private");
+		TestData.insertEvent(jdbc, "market-later", "2026-11-20T17:00:00+13:00", null, "public");
+
+		assertThat(slugs(get("/api/v1/events").param("q", "market now"))).containsExactly("market-now");
+		assertThat(slugs("/api/v1/events?q=market")).containsExactly("market-now", "market-later");
+		assertThat(slugs("/api/v1/events?q=market&when=week")).containsExactly("market-now");
+		assertThat(slugs(get("/api/v1/events").param("q", "%"))).isEmpty();
+		assertThat(slugs(get("/api/v1/events").param("q", "  "))).hasSize(2);
+		assertThat(JsonPath.<Integer>read(body("/api/v1/events?q=market"), "$.total")).isEqualTo(2);
+	}
+
+	@Test
+	void tooLongSearchIsRejected() throws Exception {
+		mvc.perform(get("/api/v1/events").param("q", "x".repeat(101)))
+			.andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.errors[0].field").value("q"));
+	}
+
 	private String body(String url) throws Exception {
 		return mvc.perform(get(url))
 			.andExpect(status().isOk())
@@ -197,6 +236,15 @@ class EventApiTest {
 
 	private List<String> slugs(String url) throws Exception {
 		return JsonPath.parse(body(url)).read("$.items[*].slug");
+	}
+
+	private List<String> slugs(MockHttpServletRequestBuilder request) throws Exception {
+		String json = mvc.perform(request)
+			.andExpect(status().isOk())
+			.andReturn()
+			.getResponse()
+			.getContentAsString(StandardCharsets.UTF_8);
+		return JsonPath.parse(json).read("$.items[*].slug");
 	}
 
 }

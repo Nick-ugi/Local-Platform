@@ -14,7 +14,10 @@
 		  AND status = 'public'
 	</select>
 
-	<!-- Listed notices (docs/05-erd.md section 5): public, and without an end or not past it. -->
+	<!--
+		Listed notices (docs/05-erd.md section 5): public, and without an end or not past it. A search
+		keeps those where every pattern (escaped like the place search) matches one field.
+	-->
 	<sql id="listed">
 		FROM notice
 		WHERE status = 'public'
@@ -22,6 +25,11 @@
 		<if test="type != null">
 		  AND type = #{type}
 		</if>
+		<foreach collection="patterns" item="pattern">
+		  AND (title ILIKE #{pattern} ESCAPE '\'
+		       OR summary ILIKE #{pattern} ESCAPE '\'
+		       OR location_name ILIKE #{pattern} ESCAPE '\')
+		</foreach>
 	</sql>
 
 	<!-- Latest first; notices that start together keep the order of their ids, so none is on two pages. -->
