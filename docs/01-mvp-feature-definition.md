@@ -137,6 +137,7 @@ Queenstown에 가져가서 사람들에게 직접 보여주고 써 보게 할 �
 | SEARCH-01 | Place 검색 | Search | Map이나 Explore의 검색창에 이름이나 키워드를 입력한다. | Must | Web · App |
 | SEARCH-02 | 검색 결과 | Search | 결과 목록에서 장소를 골라 상세로 이동한다. | Must | Web · App |
 | SEARCH-03 | 결과 지도 보기 | Search, Map | 검색 결과를 지도의 Marker로 본다. | Should | Web · App |
+| SEARCH-04 | 통합 검색 | Search | 같은 검색어로 Event와 Notice도 찾고, Places · Events · Notices 탭으로 나눠 본다. | Later → 23주차 | Web · App |
 
 ### 5.5 EVENT
 
@@ -214,7 +215,7 @@ MVP에서 만들지 않는다.
 |---|---|
 | Place | Accommodation / Transport 카테고리, Popular / Recently Added 정렬, 리뷰와 평점, Recent Place |
 | Notice | 구간 · 영역 표시 |
-| Search | 통합 검색(Event / Notice), 최근 검색어 |
+| Search | 최근 검색어 (통합 검색은 23주차에 SEARCH-04로 만들었다) |
 | User | 소셜 로그인, 비밀번호 재설정, Advanced Personalization |
 | Business | Business 등록 / 관리, Promotion, Advertisement, Analytics |
 | Local | Community, Jobs |
@@ -252,6 +253,7 @@ MVP에서 만들지 않는다.
 | 12 | Integration / Release | 통합 테스트, 남은 Should |
 | 13 | UX Polish | PLACE-07, MAP-09 (Web · App), MORE-02 ~ MORE-03 (App) |
 | 14 | Planned Features | APP-01, PLACE-07(지도 카드), PLACE-08, SEARCH-03 (Web · App), 최근 본 장소(App, README의 Later) |
+| 23 | Unified Search | SEARCH-04 (Web · App, [계획](plans/2026-11-28-week23-unified-search.md)) |
 
 10주차의 작업량이 가장 많다. 13주차는 12주 MVP 뒤에 남은 Should를 Web과 App에 마저 넣고 사용성을 다듬는 주다([계획](plans/2026-10-27-week13-ux-polish.md)).
 
