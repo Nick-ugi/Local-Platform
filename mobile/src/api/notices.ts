@@ -7,13 +7,17 @@ export function getNotice(slug: string, options?: { signal?: AbortSignal }): Pro
   return getDetail<NoticeDetail>("notices", slug, options);
 }
 
-/** One page of the current notices, latest first, of one type if one is named (NOTICE-01, NOTICE-06). */
+/**
+ * One page of the current notices, latest first, of one type if one is named (NOTICE-01, NOTICE-06)
+ * and holding every search word if there are some (SEARCH-04).
+ */
 export function getNotices(
-  query: { type?: NoticeType | null; page?: number },
+  query: { type?: NoticeType | null; q?: string | null; page?: number },
   options?: { signal?: AbortSignal },
 ): Promise<Page<NoticeSummary>> {
   const search = queryString({
     type: query.type,
+    q: query.q?.trim(),
     page: query.page !== undefined && query.page > 1 ? query.page : null,
   });
   return apiGet<Page<NoticeSummary>>(`/notices${search}`, options);

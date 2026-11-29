@@ -881,6 +881,7 @@ Citizen / Resident / Tourist
 - [x] 20주차 비밀번호 재설정 (이메일로 30분짜리 한 번 쓰는 링크, Brevo HTTP API로 메일, Web의 `/forgot-password` · `/reset-password`, App의 "Forgot your password?"가 Web을 연다, 새 비밀번호를 정하면 모든 기기 로그아웃) — 운영에서 메일을 보내려면 Brevo 키와 발신 주소를 넣는다
 - [x] 21주차 Web 방문자 주소 (Render에서 로그인·가입·재설정·계정 삭제 시도 제한이 Web 방문자마다 따로 걸리게, Web과 API가 나눠 가진 `WEB_PROXY_SECRET`)
 - [x] 22주차 Event · Notice 데이터 (공식 출처에서 확인한 이번 여름의 Event 12개와 QLDC 도로 통제 Notice 6개, 시각 없이 날짜만 있는 행사는 "Sun 7 Feb"처럼 날짜만 표시) — Notice는 10개 목표에 못 미친다. 운영을 시작하면 Admin으로 QLDC · NZTA 공지를 더한다
+- [x] 23주차 통합 검색 (검색어 하나로 Place · Event · Notice를 함께 찾고 Places · Events · Notices 탭에 개수를 단다, `GET /events` · `GET /notices`의 `q`, Web의 `/search?type=` · App의 Search 탭) — 최근 검색어와 Event · Notice의 지도 검색 Marker는 나중에
 
 ### Next
 

@@ -121,9 +121,9 @@ App은 토큰을 기기의 보안 저장소에 둔다. Web은 브라우저의 Ja
 | GET | `/places` | Place 목록과 검색 | Must | PLACE-01 ~ PLACE-03, SEARCH-01 ~ SEARCH-02 |
 | GET | `/places/{slug}` | Place 상세 | Must | PLACE-04, PLACE-06, SEO-01 |
 | GET | `/places/{slug}/nearby` | 주변 장소 | Should | PLACE-08 |
-| GET | `/events` | Event 목록 | Must | EVENT-01, EVENT-02, EVENT-05 |
+| GET | `/events` | Event 목록과 검색 | Must | EVENT-01, EVENT-02, EVENT-05, SEARCH-04 |
 | GET | `/events/{slug}` | Event 상세 | Must | EVENT-03, EVENT-04, SEO-01 |
-| GET | `/notices` | Notice 목록 | Must | NOTICE-01, NOTICE-05, NOTICE-06 |
+| GET | `/notices` | Notice 목록과 검색 | Must | NOTICE-01, NOTICE-05, NOTICE-06, SEARCH-04 |
 | GET | `/notices/{slug}` | Notice 상세 | Must | NOTICE-02 ~ NOTICE-04, SEO-01 |
 | GET | `/sitemap` | Sitemap에 넣을 항목 | Must | SEO-02 |
 
@@ -173,6 +173,7 @@ App은 토큰을 기기의 보안 저장소에 둔다. Web은 브라우저의 Ja
 | MAP-09 | 지도 SDK의 Clustering |
 | PLACE-05 | 전화, 웹사이트, 길찾기를 기기에서 연다. |
 | SEARCH-03 | `/places`의 검색 결과를 지도에 표시한다. |
+| SEARCH-04 | 같은 검색어로 `/places`, `/events`, `/notices`를 함께 부르고 탭으로 나눠 보여 준다. |
 | APP-01 | `/events`, `/notices`를 App에서 호출한다. |
 | PLACE-07 | v1에 없다. 영업 중 표시를 만들 때 추가한다. |
 
@@ -398,6 +399,7 @@ Web은 방문자의 위치를 소수 넷째 자리(약 11m)로 반올림해 보�
 | 파라미터 | 필수 | 설명 |
 |---|---|---|
 | when | | `today`, `week`, `month`. 없으면 전체 |
+| q | | 검색어. 제목, 설명, 장소 이름, 주소에서 찾는다. 규칙은 `GET /places`의 `q`와 같다. |
 | page, size | | 목록의 공통 파라미터 |
 
 `when`의 기간은 `Pacific/Auckland` 기준이다. 기간과 하루라도 겹치는 Event가 나온다. 이미 끝난 Event는 기간에 걸쳐도 나오지 않는다. 시작이 같으면 먼저 등록한 Event가 앞이다.
@@ -413,7 +415,7 @@ Web은 방문자의 위치를 소수 넷째 자리(약 11m)로 반올림해 보�
 | 상태 | 경우 |
 |---|---|
 | 200 | 성공 |
-| 400 | 모르는 `when`이다. |
+| 400 | 모르는 `when`이다. `q`가 100자를 넘는다. |
 
 ### GET /events/{slug}
 
@@ -473,12 +475,13 @@ Web은 방문자의 위치를 소수 넷째 자리(약 11m)로 반올림해 보�
 | 파라미터 | 필수 | 설명 |
 |---|---|---|
 | type | | Notice 유형 코드 하나 (Should) |
+| q | | 검색어. 제목, 요약, 위치 이름에서 찾는다. 규칙은 `GET /places`의 `q`와 같다. |
 | page, size | | 목록의 공통 파라미터 |
 
 | 상태 | 경우 |
 |---|---|
 | 200 | 성공 |
-| 400 | 모르는 `type`이다. |
+| 400 | 모르는 `type`이다. `q`가 100자를 넘는다. |
 
 ### GET /notices/{slug}
 

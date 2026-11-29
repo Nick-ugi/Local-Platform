@@ -15,12 +15,14 @@ public interface NoticeMapper {
 
 	/**
 	 * Finds one page of the notices that have not ended at {@code now}, latest start first. A null
-	 * {@code type} means every type.
+	 * {@code type} means every type. Each of the escaped ILIKE {@code patterns} has to match the title,
+	 * the summary or the place name.
 	 */
 	List<NoticeSummary> findListed(@Param("now") OffsetDateTime now, @Param("type") String type,
-			@Param("limit") int limit, @Param("offset") long offset);
+			@Param("patterns") List<String> patterns, @Param("limit") int limit, @Param("offset") long offset);
 
 	/** Counts the notices {@link #findListed} pages through. */
-	long countListed(@Param("now") OffsetDateTime now, @Param("type") String type);
+	long countListed(@Param("now") OffsetDateTime now, @Param("type") String type,
+			@Param("patterns") List<String> patterns);
 
 }

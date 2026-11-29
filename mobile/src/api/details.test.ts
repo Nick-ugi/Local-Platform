@@ -103,3 +103,14 @@ test("the notices list names its type", async () => {
 
   expect(calledUrl()).toBe("http://10.0.2.2:8080/api/v1/notices?type=road-work");
 });
+
+test("the events and notices lists carry the search words", async () => {
+  answer(200, emptyPage);
+
+  await getEvents({ q: " fish & chips " });
+  expect(calledUrl()).toBe("http://10.0.2.2:8080/api/v1/events?q=fish%20%26%20chips");
+
+  fetchMock.mockClear();
+  await getNotices({ q: "shotover", page: 2 });
+  expect(calledUrl()).toBe("http://10.0.2.2:8080/api/v1/notices?q=shotover&page=2");
+});

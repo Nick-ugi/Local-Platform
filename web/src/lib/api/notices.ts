@@ -7,7 +7,16 @@ export function getNotice(slug: string): Promise<NoticeDetail | null> {
   return getDetail<NoticeDetail>("notices", slug);
 }
 
-/** One page of the notices that have not ended, latest first, of one type if one is given. */
-export function getNotices(query: { type?: NoticeType | null; page?: number }): Promise<Page<NoticeSummary>> {
-  return apiGet<Page<NoticeSummary>>(withQuery("/notices", { type: query.type, page: query.page }));
+/**
+ * One page of the notices that have not ended, latest first, of one type if one is given and holding
+ * every search word if there are some.
+ */
+export function getNotices(query: {
+  type?: NoticeType | null;
+  q?: string | null;
+  page?: number;
+}): Promise<Page<NoticeSummary>> {
+  return apiGet<Page<NoticeSummary>>(
+    withQuery("/notices", { type: query.type, q: query.q?.trim(), page: query.page }),
+  );
 }

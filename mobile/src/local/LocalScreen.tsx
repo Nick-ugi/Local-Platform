@@ -129,8 +129,8 @@ function NoticeList({ onOpen }: { onOpen: (path: string) => void }) {
   );
 }
 
-/** A list under its chips, with the states before it and the next page at its end. */
-function PagedList<T>({
+/** A list under its header (chips, a count), with the states before it and the next page at its end. */
+export function PagedList<T>({
   list,
   chips,
   empty,
@@ -138,7 +138,7 @@ function PagedList<T>({
   renderRow,
 }: {
   list: PagedListState<T>;
-  chips: ReactElement;
+  chips?: ReactElement;
   empty: ReactElement;
   keyOf: (item: T) => string;
   renderRow: (item: T) => ReactElement;

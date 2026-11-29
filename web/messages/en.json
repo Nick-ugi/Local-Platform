@@ -97,10 +97,21 @@
     "clear": "Clear search",
     "title": "Search",
     "titleFor": "Search: {q}",
-    "hint": "Search for a place by name or keyword.",
+    "hint": "Search for a place, event or notice by name or keyword.",
     "count": "{count, plural, one {# result} other {# results}}",
-    "empty": "No places match “{q}”.",
-    "showOnMap": "Show on map"
+    "empty": {
+      "place": "No places match “{q}”.",
+      "event": "No current or upcoming events match “{q}”.",
+      "notice": "No current notices match “{q}”."
+    },
+    "emptyAll": "Nothing matches “{q}”.",
+    "showOnMap": "Show on map",
+    "tabs": "Results",
+    "tab": {
+      "place": "Places ({count})",
+      "event": "Events ({count})",
+      "notice": "Notices ({count})"
+    }
   },
   "Paging": {
     "label": "Pages",

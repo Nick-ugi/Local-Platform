@@ -7,7 +7,16 @@ export function getEvent(slug: string): Promise<EventDetail | null> {
   return getDetail<EventDetail>("events", slug);
 }
 
-/** One page of the events that are on or to come, earliest first, within the period if one is given. */
-export function getEvents(query: { when?: EventPeriod | null; page?: number }): Promise<Page<EventSummary>> {
-  return apiGet<Page<EventSummary>>(withQuery("/events", { when: query.when, page: query.page }));
+/**
+ * One page of the events that are on or to come, earliest first, within the period if one is given
+ * and holding every search word if there are some.
+ */
+export function getEvents(query: {
+  when?: EventPeriod | null;
+  q?: string | null;
+  page?: number;
+}): Promise<Page<EventSummary>> {
+  return apiGet<Page<EventSummary>>(
+    withQuery("/events", { when: query.when, q: query.q?.trim(), page: query.page }),
+  );
 }

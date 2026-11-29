@@ -258,7 +258,7 @@ test("Explore's search box leads to Search too", async () => {
   await fireEvent.press(screen.getByRole("search", { name: "Search places" }));
 
   expect(screen).toHavePathname("/search");
-  expect(screen.getByText("Search for a place by name or keyword.")).toBeOnTheScreen();
+  expect(screen.getByText("Search for a place, event or notice by name or keyword.")).toBeOnTheScreen();
 });
 
 test("a place in Explore opens its detail, and View on map goes back to the Map with it", async () => {

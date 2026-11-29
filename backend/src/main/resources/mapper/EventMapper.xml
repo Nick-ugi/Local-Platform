@@ -25,7 +25,10 @@
 		  AND status = 'public'
 	</select>
 
-	<!-- Listed events: public and not over. A span keeps those that start before it ends and end after it starts. -->
+	<!--
+		Listed events: public and not over. A span keeps those that start before it ends and end after it
+		starts. A search keeps those where every pattern (escaped like the place search) matches one field.
+	-->
 	<sql id="listed">
 		FROM event
 		WHERE status = 'public'
@@ -34,6 +37,12 @@
 		  AND starts_at &lt; #{to}
 		  AND <include refid="effectiveEnd"/> &gt; #{from}
 		</if>
+		<foreach collection="patterns" item="pattern">
+		  AND (title ILIKE #{pattern} ESCAPE '\'
+		       OR description ILIKE #{pattern} ESCAPE '\'
+		       OR venue_name ILIKE #{pattern} ESCAPE '\'
+		       OR address ILIKE #{pattern} ESCAPE '\')
+		</foreach>
 	</sql>
 
 	<!-- Earliest first; events that start together keep the order of their ids, so none is on two pages. -->

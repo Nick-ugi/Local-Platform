@@ -308,7 +308,7 @@ export function MapScreen() {
               q === null ? (
                 <Notice text={t("empty")} action={filter.length > 0 ? clearFilters : undefined} />
               ) : (
-                <Notice text={tSearch("empty", { q })} />
+                <Notice text={tSearch("empty.place", { q })} />
               )
             ) : null}
             {status !== "error" && truncated ? (

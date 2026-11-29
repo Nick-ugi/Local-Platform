@@ -1,5 +1,7 @@
-import type { PlaceSummary } from "@queenstown/shared";
+import type { EventSummary, NoticeSummary, PlaceSummary } from "@queenstown/shared";
 import { act, fireEvent, screen } from "@testing-library/react-native";
+import { getEvents } from "@/api/events";
+import { getNotices } from "@/api/notices";
 import { getPlaces } from "@/api/places";
 import { locate } from "@/geo/location";
 import { renderScreen } from "@/test/render";
@@ -7,6 +9,8 @@ import { clearRecentPlaces, loadRecentPlaces, rememberPlace } from "../recentPla
 import { SearchScreen } from "../SearchScreen";
 
 jest.mock("@/api/places", () => ({ getPlaces: jest.fn() }));
+jest.mock("@/api/events", () => ({ getEvents: jest.fn() }));
+jest.mock("@/api/notices", () => ({ getNotices: jest.fn() }));
 jest.mock("@/geo/location", () => ({ locate: jest.fn() }));
 
 const coffee: PlaceSummary = {
@@ -22,7 +26,37 @@ const coffee: PlaceSummary = {
   openingHours: null,
 };
 
-const handlers = { onSubmit: jest.fn(), onOpen: jest.fn(), onExplore: jest.fn(), onShowOnMap: jest.fn() };
+const market: EventSummary = {
+  slug: "night-market",
+  title: "Lakefront Night Market",
+  startsAt: "2026-10-09T17:00:00+13:00",
+  endsAt: "2026-10-09T21:00:00+13:00",
+  venueName: "Earnslaw Park",
+  imageUrl: null,
+  latitude: -45.0331,
+  longitude: 168.6597,
+};
+
+const works: NoticeSummary = {
+  slug: "shotover-street-works",
+  title: "Shotover Street road works",
+  type: "road-work",
+  isOfficial: true,
+  startsAt: "2026-10-06T07:00:00+13:00",
+  endsAt: "2026-10-20T18:00:00+13:00",
+};
+
+function page<T>(items: T[], total = items.length) {
+  return { items, page: 1, size: 20, total };
+}
+
+const handlers = {
+  onSubmit: jest.fn(),
+  onOpen: jest.fn(),
+  onOpenPath: jest.fn(),
+  onExplore: jest.fn(),
+  onShowOnMap: jest.fn(),
+};
 
 async function openSearch(q: string) {
   await renderScreen(<SearchScreen q={q} {...handlers} />);
@@ -34,14 +68,19 @@ beforeEach(async () => {
   jest.mocked(locate).mockResolvedValue({ status: "denied" });
   jest.mocked(getPlaces).mockReset();
   jest.mocked(getPlaces).mockResolvedValue({ items: [coffee], page: 1, size: 20, total: 1 });
+  jest.mocked(getEvents).mockReset();
+  jest.mocked(getEvents).mockResolvedValue(page<EventSummary>([]));
+  jest.mocked(getNotices).mockReset();
+  jest.mocked(getNotices).mockResolvedValue(page<NoticeSummary>([]));
   Object.values(handlers).forEach((handler) => handler.mockReset());
 });
 
 test("before a search there is a hint and nothing is asked for", async () => {
   await openSearch("");
 
-  expect(screen.getByText("Search for a place by name or keyword.")).toBeOnTheScreen();
+  expect(screen.getByText("Search for a place, event or notice by name or keyword.")).toBeOnTheScreen();
   expect(getPlaces).not.toHaveBeenCalled();
+  expect(getEvents).not.toHaveBeenCalled();
 });
 
 test("before a search the places seen lately are there to open again, and Clear forgets them", async () => {
@@ -121,11 +160,12 @@ test("results can be seen on the map", async () => {
   expect(handlers.onShowOnMap).toHaveBeenCalledWith("coffee");
 });
 
-test("no match says so and leads to Explore", async () => {
+test("no match anywhere says so and leads to Explore", async () => {
   jest.mocked(getPlaces).mockResolvedValue({ items: [], page: 1, size: 20, total: 0 });
   await openSearch("sushi");
 
-  expect(screen.getByText("No places match “sushi”.")).toBeOnTheScreen();
+  expect(screen.getByText("Nothing matches “sushi”.")).toBeOnTheScreen();
+  expect(screen.queryByRole("tab")).toBeNull();
   await fireEvent.press(screen.getByRole("button", { name: "Go to Explore" }));
   expect(handlers.onExplore).toHaveBeenCalledTimes(1);
   expect(screen.queryByRole("button", { name: "Show on map" })).toBeNull();
@@ -137,4 +177,50 @@ test("the clear button empties the box", async () => {
   await fireEvent.press(screen.getByRole("button", { name: "Clear search" }));
 
   expect(screen.getByLabelText("Search places")).toHaveDisplayValue("");
+});
+
+test("the tabs count places, events and notices with the same words", async () => {
+  jest.mocked(getEvents).mockResolvedValue(page([market]));
+  await openSearch("coffee");
+
+  expect(getPlaces).toHaveBeenCalledWith({ category: null, q: "coffee", size: 1 }, { signal: expect.any(AbortSignal) });
+  expect(getEvents).toHaveBeenCalledWith({ q: "coffee" }, { signal: expect.any(AbortSignal) });
+  expect(getNotices).toHaveBeenCalledWith({ q: "coffee" }, { signal: expect.any(AbortSignal) });
+  expect(screen.getByRole("tab", { name: "Places (1)" })).toBeSelected();
+  expect(screen.getByRole("tab", { name: "Events (1)" })).toBeOnTheScreen();
+  expect(screen.getByRole("tab", { name: "Notices (0)" })).toBeOnTheScreen();
+});
+
+test("opens on events when only events match, and opens the event", async () => {
+  jest.mocked(getPlaces).mockResolvedValue({ items: [], page: 1, size: 20, total: 0 });
+  jest.mocked(getEvents).mockResolvedValue(page([market]));
+  await openSearch("market");
+
+  expect(screen.getByRole("tab", { name: "Events (1)" })).toBeSelected();
+  expect(screen.queryByRole("button", { name: "Show on map" })).toBeNull();
+  await fireEvent.press(screen.getByText("Lakefront Night Market"));
+  expect(handlers.onOpenPath).toHaveBeenCalledWith("/events/night-market");
+});
+
+test("a picked tab shows its notices, and an empty one says so", async () => {
+  jest.mocked(getNotices).mockResolvedValue(page([works]));
+  await openSearch("shotover");
+
+  await fireEvent.press(screen.getByRole("tab", { name: "Notices (1)" }));
+  await act(async () => {});
+  expect(screen.getByRole("tab", { name: "Notices (1)" })).toBeSelected();
+  await fireEvent.press(screen.getByText("Shotover Street road works"));
+  expect(handlers.onOpenPath).toHaveBeenCalledWith("/notices/shotover-street-works");
+
+  await fireEvent.press(screen.getByRole("tab", { name: "Events (0)" }));
+  await act(async () => {});
+  expect(screen.getByText("No current or upcoming events match “shotover”.")).toBeOnTheScreen();
+});
+
+test("when the numbers fail the tabs still work, without them", async () => {
+  jest.mocked(getNotices).mockRejectedValue(new Error("offline"));
+  await openSearch("coffee");
+
+  expect(screen.getByRole("tab", { name: "Places" })).toBeSelected();
+  expect(screen.getByText("1 result")).toBeOnTheScreen();
 });
