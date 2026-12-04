@@ -147,6 +147,10 @@ src/main/resources
 
 기능별로 패키지를 나눈다. 한 기능의 Controller, Service, Mapper, 응답 타입을 같은 패키지에 둔다.
 
+## 캐시
+
+공개 GET의 200 응답에 `Cache-Control: public, max-age=60`(Sitemap은 1시간)과 ETag를 붙인다(`common/cache/PublicCacheConfiguration`). 같은 ETag로 다시 물으면 304다. 오류와 `/auth`, `/me`, `/admin`은 `no-store`다(API 명세 1장 캐시). 새 공개 GET을 더하면 `PUBLIC_PATHS`에 넣는다.
+
 ## 오류 응답
 
 모든 오류는 `application/problem+json`이고 `code`로 종류를 구분한다. 서비스에서는 `ApiException`에 `ErrorCode`를 담아 던진다.

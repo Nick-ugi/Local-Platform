@@ -30,7 +30,7 @@ async function rejection(call: Promise<unknown>): Promise<ApiError> {
   return error as ApiError;
 }
 
-test("requests the versioned path on the configured base URL", async () => {
+test("requests the versioned path on the configured base URL, keeping the answer for a minute", async () => {
   vi.stubEnv("API_BASE_URL", "http://api.test");
   const fetchMock = respondWith(200, "{}", "application/json");
 
@@ -38,8 +38,9 @@ test("requests the versioned path on the configured base URL", async () => {
 
   expect(fetchMock).toHaveBeenCalledWith(
     "http://api.test/api/v1/places/x",
-    expect.objectContaining({ cache: "no-store" }),
+    expect.objectContaining({ next: { revalidate: 60 } }),
   );
+  expect(fetchMock.mock.calls[0][1]).not.toHaveProperty("cache");
 });
 
 test("falls back to localhost when no base URL is set", async () => {
