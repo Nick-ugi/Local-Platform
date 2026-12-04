@@ -882,6 +882,7 @@ Citizen / Resident / Tourist
 - [x] 21주차 Web 방문자 주소 (Render에서 로그인·가입·재설정·계정 삭제 시도 제한이 Web 방문자마다 따로 걸리게, Web과 API가 나눠 가진 `WEB_PROXY_SECRET`)
 - [x] 22주차 Event · Notice 데이터 (공식 출처에서 확인한 이번 여름의 Event 12개와 QLDC 도로 통제 Notice 6개, 시각 없이 날짜만 있는 행사는 "Sun 7 Feb"처럼 날짜만 표시) — Notice는 10개 목표에 못 미친다. 운영을 시작하면 Admin으로 QLDC · NZTA 공지를 더한다
 - [x] 23주차 통합 검색 (검색어 하나로 Place · Event · Notice를 함께 찾고 Places · Events · Notices 탭에 개수를 단다, `GET /events` · `GET /notices`의 `q`, Web의 `/search?type=` · App의 Search 탭) — 최근 검색어와 Event · Notice의 지도 검색 Marker는 나중에
+- [x] 24주차 공개 API · Web 캐시 (공개 GET에 `Cache-Control: public, max-age=60`과 ETag · 304, 오류와 로그인 · Admin은 `no-store`, Web 서버가 공개 데이터를 60초 재사용, `/api/v1` 전달이 캐시 헤더와 304를 넘김)
 
 ### Next
 

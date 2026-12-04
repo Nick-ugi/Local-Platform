@@ -53,6 +53,19 @@ Must 범위와 11주차에 개발하는 Should(User, Favorite, Admin)까지 포�
 | page | 1 | 1 이상 |
 | size | 20 | 1 ~ 50 |
 
+### 캐시
+
+공개 GET(`/places`, `/events`, `/notices`, `/map/markers`, `/sitemap`)의 200 응답은 브라우저와 Web 서버가 잠깐 들고 있어도 된다. 운영자가 고친 내용(긴급 Notice 포함)은 늦어도 1분 뒤에 보인다.
+
+| 응답 | `Cache-Control` |
+|---|---|
+| 공개 GET의 200 | `public, max-age=60`. `ETag`가 함께 온다. |
+| `/sitemap`의 200 | `public, max-age=3600` |
+| 공개 GET의 오류(4xx, 5xx) | `no-store` |
+| `/auth`, `/me`, `/admin` | `no-store` |
+
+`ETag`를 `If-None-Match`로 다시 보내고 내용이 그대로면 본문 없이 304다.
+
 ### 인증
 
 | 항목 | 규칙 |

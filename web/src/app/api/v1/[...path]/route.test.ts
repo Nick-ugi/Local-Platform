@@ -100,3 +100,43 @@ test("does not forward the visitor's cookies or authorization", async () => {
   expect(headers.has("cookie")).toBe(false);
   expect(headers.has("authorization")).toBe(false);
 });
+
+test("passes how long to keep the answer and its ETag to the browser", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn<typeof fetch>(
+      async () =>
+        new Response("{}", {
+          status: 200,
+          headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=60", ETag: '"0abc"' },
+        }),
+    ),
+  );
+
+  const response = await GET(new Request("http://web.test/api/v1/places/x"));
+
+  expect(response.headers.get("Cache-Control")).toBe("public, max-age=60");
+  expect(response.headers.get("ETag")).toBe('"0abc"');
+});
+
+test("asks again with the browser's ETag and answers 304 without a body", async () => {
+  const fetchMock = vi.fn<typeof fetch>(
+    async () => new Response(null, { status: 304, headers: { "Cache-Control": "public, max-age=60", ETag: '"0abc"' } }),
+  );
+  vi.stubGlobal("fetch", fetchMock);
+
+  const response = await GET(new Request("http://web.test/api/v1/places/x", { headers: { "If-None-Match": '"0abc"' } }));
+
+  expect(new Headers(fetchMock.mock.calls[0][1]?.headers).get("If-None-Match")).toBe('"0abc"');
+  expect(response.status).toBe(304);
+  expect(await response.text()).toBe("");
+  expect(response.headers.get("ETag")).toBe('"0abc"');
+});
+
+test("sends no other header of the visitor's to the backend", async () => {
+  const fetchMock = backendAnswers(200, "{}", "application/json");
+
+  await GET(new Request("http://web.test/api/v1/places/x", { headers: { Cookie: "ql_access=secret" } }));
+
+  expect(new Headers(fetchMock.mock.calls[0][1]?.headers).get("Cookie")).toBeNull();
+});
