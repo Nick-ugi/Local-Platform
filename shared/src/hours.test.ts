@@ -80,9 +80,25 @@ describe('parseOpeningHours', () => {
     expect(week[2]).toEqual([[h(10), h(15)]])
   })
 
-  test('public holidays are left out, and a rule only for them is skipped', () => {
-    expect(days(parseOpeningHours('PH,Mo-Su 09:00-17:00'))[2]).toEqual([[h(9), h(17)]])
-    expect(days(parseOpeningHours('Mo-Fr 09:00-17:00; PH off'))[0]).toEqual([[h(9), h(17)]])
+  test('public holidays get hours of their own, apart from the weekdays', () => {
+    const shared = parseOpeningHours('PH,Mo-Su 09:00-17:00')
+    expect(days(shared)[2]).toEqual([[h(9), h(17)]])
+    expect(shared).toMatchObject({ holidays: [[h(9), h(17)]] })
+
+    const off = parseOpeningHours('Mo-Fr 09:00-17:00; PH off')
+    expect(days(off)[0]).toEqual([[h(9), h(17)]])
+    expect(off).toMatchObject({ holidays: [] })
+
+    expect(parseOpeningHours('Mo-Fr 07:00-18:00; Sa,Su,PH 08:00-18:00')).toMatchObject({ holidays: [[h(8), h(18)]] })
+  })
+
+  test('hours that say nothing about holidays have none of their own', () => {
+    expect(parseOpeningHours('Mo-Su 09:00-17:00')).toMatchObject({ holidays: null })
+  })
+
+  test('closed on holidays is not always open', () => {
+    expect(parseOpeningHours('Mo-Su 00:00-24:00; PH off')).toMatchObject({ kind: 'weekly', holidays: [] })
+    expect(parseOpeningHours('Mo-Su 00:00-24:00; PH 00:00-24:00')).toEqual({ kind: 'always' })
   })
 
   test('24/7 is always open', () => {
@@ -131,6 +147,19 @@ describe('formatWeeklyHours', () => {
 
   test('always open', () => {
     expect(formatWeeklyHours({ kind: 'always' })).toEqual(['Open 24 hours'])
+  })
+
+  test('hours for public holidays come last', () => {
+    expect(formatWeeklyHours(parseOpeningHours('Mo-Fr 09:00-17:00; PH off')!)).toEqual([
+      'Mon - Fri · 9:00 am - 5:00 pm',
+      'Sat - Sun · Closed',
+      'Public holidays · Closed',
+    ])
+    expect(formatWeeklyHours(parseOpeningHours('Mo-Fr 07:00-18:00; Sa,Su,PH 08:00-18:00')!)).toEqual([
+      'Mon - Fri · 7:00 am - 6:00 pm',
+      'Sat - Sun · 8:00 am - 6:00 pm',
+      'Public holidays · 8:00 am - 6:00 pm',
+    ])
   })
 })
 
@@ -221,5 +250,61 @@ describe('openStatus', () => {
     expect(
       openStatus(parseOpeningHours('Mo-Fr 00:00-24:00; Sa-Su 09:00-17:00')!, nz('2026-10-22T23:45:00+13:00')),
     ).toEqual({ state: 'open', closesAt: '12:00 am', soon: false })
+  })
+})
+
+describe('openStatus on public holidays', () => {
+  const weekdays = parseOpeningHours('Mo-Fr 09:00-17:00; PH off')!
+
+  test('closed on Christmas Day, and the next day open is after the Boxing Day holiday on Monday', () => {
+    // Friday 25 December 2026; Boxing Day falls on the Saturday and is kept on Monday the 28th.
+    expect(openStatus(weekdays, new Date('2026-12-25T10:00:00+13:00'))).toEqual({
+      state: 'closed',
+      opensAt: { day: 'Tue', time: '9:00 am' },
+    })
+  })
+
+  test('open on an ordinary weekday', () => {
+    expect(openStatus(weekdays, new Date('2026-12-24T10:00:00+13:00'))).toMatchObject({ state: 'open' })
+  })
+
+  test('holiday hours on a Monday holiday', () => {
+    const cafe = parseOpeningHours('Mo-Fr 07:00-18:00; Sa,Su,PH 08:00-18:00')!
+    // Labour Day, Monday 26 October 2026.
+    expect(openStatus(cafe, new Date('2026-10-26T07:30:00+13:00'))).toEqual({
+      state: 'closed',
+      opensAt: { day: null, time: '8:00 am' },
+    })
+    expect(openStatus(cafe, new Date('2026-10-27T07:30:00+13:00'))).toMatchObject({ state: 'open' })
+  })
+
+  test('without a PH rule a holiday keeps its weekday hours', () => {
+    expect(openStatus(parseOpeningHours('Mo-Fr 09:00-17:00')!, new Date('2026-12-25T10:00:00+13:00'))).toMatchObject({
+      state: 'open',
+    })
+  })
+
+  test('closing time runs on into a holiday only with its hours', () => {
+    // Open to midnight, and from midnight on the next day; Christmas Day is off.
+    const bar = parseOpeningHours('Mo-Su 00:00-02:00,18:00-24:00; PH off')!
+    expect(openStatus(bar, new Date('2026-12-24T23:00:00+13:00'))).toMatchObject({ state: 'open', closesAt: '12:00 am' })
+    // On an ordinary night it runs on to 2:00 am.
+    expect(openStatus(bar, new Date('2026-12-22T23:00:00+13:00'))).toMatchObject({ state: 'open', closesAt: '2:00 am' })
+  })
+})
+
+describe('openStatus on the nights the clocks change', () => {
+  test('when daylight saving ends, the repeated hour counts: 20 minutes on the clock is 80 real ones', () => {
+    // Sunday 4 April 2027: at 3:00 am NZDT the clocks go back to 2:00 am NZST. 13:40 UTC is the first 2:40 am.
+    const bar = parseOpeningHours('Sa 20:00-03:00')!
+    expect(openStatus(bar, new Date('2027-04-03T13:40:00Z'))).toEqual({ state: 'open', closesAt: '3:00 am', soon: false })
+    // The second 2:40 am, an hour later, is 20 real minutes before closing.
+    expect(openStatus(bar, new Date('2027-04-03T14:40:00Z'))).toEqual({ state: 'open', closesAt: '3:00 am', soon: true })
+  })
+
+  test('when daylight saving starts, the missing hour does not count: 90 minutes on the clock is 30 real ones', () => {
+    // Sunday 27 September 2026: at 2:00 am NZST the clocks go forward to 3:00 am NZDT. 13:45 UTC is 1:45 am.
+    const bar = parseOpeningHours('Sa 20:00-03:15')!
+    expect(openStatus(bar, new Date('2026-09-26T13:45:00Z'))).toEqual({ state: 'open', closesAt: '3:15 am', soon: true })
   })
 })
