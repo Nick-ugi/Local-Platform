@@ -883,6 +883,7 @@ Citizen / Resident / Tourist
 - [x] 22주차 Event · Notice 데이터 (공식 출처에서 확인한 이번 여름의 Event 12개와 QLDC 도로 통제 Notice 6개, 시각 없이 날짜만 있는 행사는 "Sun 7 Feb"처럼 날짜만 표시) — Notice는 10개 목표에 못 미친다. 운영을 시작하면 Admin으로 QLDC · NZTA 공지를 더한다
 - [x] 23주차 통합 검색 (검색어 하나로 Place · Event · Notice를 함께 찾고 Places · Events · Notices 탭에 개수를 단다, `GET /events` · `GET /notices`의 `q`, Web의 `/search?type=` · App의 Search 탭) — 최근 검색어와 Event · Notice의 지도 검색 Marker는 나중에
 - [x] 24주차 공개 API · Web 캐시 (공개 GET에 `Cache-Control: public, max-age=60`과 ETag · 304, 오류와 로그인 · Admin은 `no-store`, Web 서버가 공개 데이터를 60초 재사용, `/api/v1` 전달이 캐시 헤더와 304를 넘김)
+- [x] 25주차 영업시간의 공휴일과 서머타임 (OpenStreetMap `PH` 규칙을 뉴질랜드 전국 공휴일에 적용하고 상세에 "Public holidays" 줄, 주말 공휴일의 대체 휴일과 Matariki 2035년까지, "Closes soon"을 실제 시간으로 세어 시계가 바뀌는 밤에도 맞게) — 지역 기념일(Otago · Southland Anniversary)은 넣지 않았다
 
 ### Next
 
