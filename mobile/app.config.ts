@@ -63,6 +63,10 @@ export default ({ config }: ConfigContext): ExpoConfig => withCmakeObjectPathMax
       "android.permission.WRITE_EXTERNAL_STORAGE",
       "android.permission.SYSTEM_ALERT_WINDOW",
       "android.permission.VIBRATE",
+      // expo-secure-store's biometric library brings these. Its items are not locked behind a
+      // fingerprint (no requireAuthentication), so the library is never asked to use them.
+      "android.permission.USE_BIOMETRIC",
+      "android.permission.USE_FINGERPRINT",
     ],
   },
   plugins: [

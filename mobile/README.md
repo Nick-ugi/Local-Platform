@@ -112,7 +112,7 @@ npm run typecheck -w mobile
 - 계정 삭제: 앱의 More → Delete account, Web의 `/account/delete`(Google Play에 적을 주소). 즐겨찾기도 함께 지워진다.
 - 아이콘과 스플래시: `assets/brand`의 SVG 원본, 호수색 `#0369a1` 배경의 흰 지도 핀.
 - 빌드 설정: `eas.json`의 `development`(개발 빌드 APK), `preview`(내부 배포 APK), `production`(Play용 AAB, 버전 코드 자동 증가). `preview`와 `production`은 `APP_VARIANT=production`이라 http를 막는다.
-- 권한: 위치(앱을 쓰는 동안)와 인터넷만. 저장소 읽기 · 쓰기, 다른 앱 위에 그리기, 진동은 `app.config.ts`의 `blockedPermissions`로 뺐다.
+- 권한: 위치(앱을 쓰는 동안)와 인터넷만. 저장소 읽기 · 쓰기, 다른 앱 위에 그리기, 진동, 그리고 expo-secure-store의 생체 인증 라이브러리가 가져오는 지문 · 생체 인증(`USE_BIOMETRIC`, `USE_FINGERPRINT`)은 `app.config.ts`의 `blockedPermissions`로 뺐다. 앱은 SecureStore 값을 지문으로 잠그지 않는다(`requireAuthentication`을 쓰지 않는다).
 
 할 일:
 
