@@ -2,7 +2,7 @@
 
 Queenstown Local Platform의 REST API 서버다. Web, App, Admin이 함께 사용한다.
 
-- Java 21, Spring Boot 4.0, Gradle
+- Java 21, Spring Boot 4.1, Gradle
 - MyBatis (XML Mapper), Flyway
 - PostgreSQL 17 + PostGIS 3.5
 

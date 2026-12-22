@@ -505,13 +505,13 @@ Web + App + Admin 통합 테스트
 ### Backend
 
 - Java 21
-- Spring Boot 4.0.x
+- Spring Boot 4.1.x
 - MyBatis
 - Flyway
 - Gradle
 - Spring Security + JWT
 
-Spring Boot는 MyBatis Starter가 지원하는 4.0.x를 사용한다.
+Spring Boot는 MyBatis Starter가 지원하는 4.1.x를 사용한다.
 
 ### Database
 
